@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { formatDateTime } from "@/lib/format";
+import { ThemePicker, type Theme } from "./theme-picker";
 import { cx } from "./ui";
 
 type IconName =
@@ -88,11 +89,13 @@ export function Nav({
   isAdmin,
   expiresAt,
   signOut,
+  theme,
 }: {
   name: string;
   isAdmin: boolean;
   expiresAt: string | null;
   signOut: () => Promise<void>;
+  theme: Theme;
 }) {
   const pathname = usePathname();
   const [sheet, setSheet] = useState(false);
@@ -135,7 +138,12 @@ export function Nav({
   );
 
   const account = (
-    <div className="text-[12px] text-muted">
+    <div className="space-y-3 text-[12px] text-muted">
+      <div>
+        <p className="mb-1 font-medium">Aparência</p>
+        <ThemePicker initial={theme} />
+      </div>
+      <div>
       <p className="truncate font-medium text-ink" title={name}>
         {name}
       </p>
@@ -143,6 +151,7 @@ export function Nav({
       <form action={signOut}>
         <button className="mt-1 text-accent hover:underline">Sair</button>
       </form>
+      </div>
     </div>
   );
 
@@ -217,9 +226,9 @@ function Brand() {
   return (
     <Link href="/" className="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
       <span className="flex -space-x-1" aria-hidden>
-        <span className="h-3 w-3 rounded-full bg-[#0891b2] mix-blend-multiply dark:mix-blend-screen" />
-        <span className="h-3 w-3 rounded-full bg-magenta mix-blend-multiply dark:mix-blend-screen" />
-        <span className="h-3 w-3 rounded-full bg-yellow mix-blend-multiply dark:mix-blend-screen" />
+        <span className="h-3 w-3 rounded-full bg-[#0891b2] ink-dot" />
+        <span className="h-3 w-3 rounded-full bg-magenta ink-dot" />
+        <span className="h-3 w-3 rounded-full bg-yellow ink-dot" />
       </span>
       Assistente de Vendas
     </Link>

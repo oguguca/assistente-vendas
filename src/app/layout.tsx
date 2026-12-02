@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -19,9 +20,11 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Tema escolhido (claro/escuro); sem escolha, segue o sistema.
+  const theme = (await cookies()).get("av_tema")?.value;
   return (
-    <html lang="pt-BR" className="h-full">
+    <html lang="pt-BR" className="h-full" data-theme={theme === "light" || theme === "dark" ? theme : undefined}>
       <body className="min-h-full">{children}</body>
     </html>
   );
