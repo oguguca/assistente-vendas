@@ -1,5 +1,5 @@
 import { DecimalInput, Field, Input, Select, Textarea } from "@/components/ui";
-import type { Product } from "@/lib/types";
+import type { Marketplace, Product } from "@/lib/types";
 
 const LOGISTIC_TYPES = [
   { v: "drop_off", l: "Levo na agência (drop_off)" },
@@ -16,23 +16,61 @@ const SHIPPING_MODES = [
   { v: "not_specified", l: "Não especificado" },
 ];
 
-export function ProductFields({ p, isKit }: { p?: Product; isKit: boolean }) {
+const MARKET_OPTIONS: { v: Marketplace; l: string }[] = [
+  { v: "shopee", l: "Shopee" },
+  { v: "mercadolivre", l: "Mercado Livre" },
+  { v: "tiktok", l: "TikTok Shop" },
+];
+
+export interface VariationText {
+  quantities: string;
+  sizes: string;
+}
+
+export function ProductFields({ p, isKit, variations }: { p?: Product; isKit: boolean; variations?: VariationText }) {
+  const markets = p?.marketplaces ?? MARKET_OPTIONS.map((m) => m.v);
+  const hasVariations = Boolean(variations?.quantities || variations?.sizes);
   return (
     <div className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-[1fr_220px]">
         <Field label={isKit ? "Nome do kit" : "Nome do produto"}>
-          <Input name="name" defaultValue={p?.name} required placeholder={isKit ? "Ex.: Kit 3 cartelas A5" : "Ex.: Cartela de adesivos A5"} />
+          <Input name="name" defaultValue={p?.name} required placeholder={isKit ? "Ex.: Kit 3 cartelas A5" : "Ex.: Adesivo personalizado"} />
         </Field>
         <Field label="Código (SKU)" hint="Use o mesmo código no anúncio.">
-          <Input name="sku" defaultValue={p?.sku} required className="uppercase" placeholder="CART-A5" />
+          <Input name="sku" defaultValue={p?.sku} required className="uppercase" placeholder="ADES-PERS" />
         </Field>
       </div>
+
+      {!isKit && (
+        <Field label="Tipo de produto">
+          <Select name="is_custom" defaultValue={p?.is_custom ? "1" : "0"}>
+            <option value="0">Pronto para enviar (faço antes e deixo em estoque)</option>
+            <option value="1">Personalizado (o cliente manda a arte e eu imprimo)</option>
+          </Select>
+        </Field>
+      )}
+
+      <fieldset>
+        <legend className="mb-1.5 text-[13px] font-medium text-muted">Onde vou vender</legend>
+        <div className="flex flex-wrap gap-x-6 gap-y-3">
+          {MARKET_OPTIONS.map((m) => (
+            <label key={m.v} className="flex items-center gap-2.5 text-[15px]">
+              <input type="checkbox" name="marketplaces" value={m.v} defaultChecked={markets.includes(m.v)} />
+              {m.l}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
       <Field label="Descrição (opcional)">
         <Textarea name="description" defaultValue={p?.description ?? ""} />
       </Field>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={isKit ? "Minutos para montar o kit" : "Minutos para fazer 1 unidade"}>
+        <Field
+          label={isKit ? "Minutos para montar o kit" : "Minutos para fazer 1 unidade"}
+          hint={isKit ? undefined : "Se a ficha técnica for por folha (variações abaixo), são os minutos de 1 folha."}
+        >
           <DecimalInput name="production_minutes" defaultValue={p?.production_minutes ?? 0} />
         </Field>
         <Field label="Perda (%)" hint="Material que estraga ou sobra. Ex.: 8">
@@ -40,7 +78,7 @@ export function ProductFields({ p, isKit }: { p?: Product; isKit: boolean }) {
         </Field>
         {!isKit && (
           <>
-            <Field label="Unidades prontas em estoque">
+            <Field label="Unidades prontas em estoque" hint="Deixe 0 em produto personalizado.">
               <DecimalInput name="stock" defaultValue={p?.stock ?? 0} />
             </Field>
             <Field label="Avisar quando ficar abaixo de">
@@ -53,16 +91,57 @@ export function ProductFields({ p, isKit }: { p?: Product; isKit: boolean }) {
         <>
           <input type="hidden" name="stock" value={p?.stock ?? 0} />
           <input type="hidden" name="min_stock" value={p?.min_stock ?? 0} />
+          <input type="hidden" name="is_custom" value="0" />
         </>
       )}
 
       <label className="flex items-start gap-3 rounded-xl bg-fill/60 p-3 text-sm">
-        <input type="checkbox" name="original_art" defaultChecked={p?.original_art ?? true} className="mt-0.5 h-4 w-4" />
+        <input type="checkbox" name="original_art" defaultChecked={p?.original_art ?? true} />
         <span>
-          <strong>Arte própria ou genérica.</strong> Sem marcas, personagens, artistas ou times sem licença (os marketplaces removem o
-          anúncio e podem suspender a loja).
+          <strong>Sem marcas e personagens.</strong> A arte é própria, genérica ou, no personalizado, do cliente, que precisa ter o
+          direito de usar. Não imprima logos, personagens, artistas ou times sem licença: os marketplaces removem o anúncio e podem
+          suspender a loja.
         </span>
       </label>
+
+      {!isKit && (
+        <details className="rounded-xl p-3 text-sm ring-1 ring-line" open={hasVariations}>
+          <summary className="cursor-pointer font-medium">Variações (quantidade e tamanho)</summary>
+          <div className="mt-4 space-y-4">
+            <p className="text-[13px] text-muted">
+              Cada combinação vira uma variação do anúncio, com custo e preço próprios. Deixe em branco se o produto não tem variações.
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Quantidades" hint="Separe por vírgula.">
+                <Input name="var_quantities" defaultValue={variations?.quantities ?? ""} placeholder="50, 100, 150, 200, 250, 300, 350, 400, 450, 500" />
+              </Field>
+              <Field label="Tamanhos (cm)" hint="Largura x altura, separados por vírgula.">
+                <Input name="var_sizes" defaultValue={variations?.sizes ?? ""} placeholder="3x3, 4x4, 5x5, 6x6, 7x7" />
+              </Field>
+            </div>
+            <Field label="A ficha técnica (insumos e minutos) é de">
+              <Select name="cost_basis" defaultValue={p?.cost_basis ?? "unidade"}>
+                <option value="unidade">1 unidade (o custo multiplica pela quantidade)</option>
+                <option value="folha">1 folha (o sistema calcula quantos adesivos cabem e quantas folhas cada variação gasta)</option>
+              </Select>
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-4">
+              <Field label="Folha útil: largura (cm)" hint="Área que a impressora imprime.">
+                <DecimalInput name="sheet_width_cm" defaultValue={p?.sheet_width_cm ?? 19} />
+              </Field>
+              <Field label="Folha útil: altura (cm)">
+                <DecimalInput name="sheet_height_cm" defaultValue={p?.sheet_height_cm ?? 27} />
+              </Field>
+              <Field label="Espaço entre adesivos (mm)">
+                <DecimalInput name="sheet_gap_mm" defaultValue={p?.sheet_gap_mm ?? 3} />
+              </Field>
+              <Field label="Preparo por pedido (min)" hint="Ajustar a arte, montar a folha.">
+                <DecimalInput name="setup_minutes" defaultValue={p?.setup_minutes ?? 0} />
+              </Field>
+            </div>
+          </div>
+        </details>
+      )}
 
       <details className="rounded-xl p-3 text-sm ring-1 ring-line">
         <summary className="cursor-pointer font-medium">Opções avançadas (Mercado Livre, frete e categorias)</summary>

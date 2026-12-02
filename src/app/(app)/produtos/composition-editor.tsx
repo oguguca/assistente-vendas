@@ -27,6 +27,7 @@ type KitRow = { product_id: string; qty: string };
 export function CompositionEditor({
   productId,
   isKit,
+  perSheet = false,
   supplies,
   products,
   initialSupplies,
@@ -34,6 +35,7 @@ export function CompositionEditor({
 }: {
   productId: string;
   isKit: boolean;
+  perSheet?: boolean;
   supplies: SupplyOption[];
   products: ProductOption[];
   initialSupplies: { supply_id: string; role: SupplyKind; qty: number }[];
@@ -170,8 +172,12 @@ export function CompositionEditor({
       )}
       {section(
         "producao",
-        isKit ? "Algo a mais só do kit (opcional)" : "Insumos para fazer 1 unidade",
-        isKit ? "Ex.: cinta ou etiqueta do kit." : "Quanto de cada insumo vai em UMA unidade. Ex.: 0,5 folha.",
+        isKit ? "Algo a mais só do kit (opcional)" : perSheet ? "Insumos para fazer 1 folha" : "Insumos para fazer 1 unidade",
+        isKit
+          ? "Ex.: cinta ou etiqueta do kit."
+          : perSheet
+            ? "Quanto de cada insumo vai em UMA folha impressa. Ex.: 1 folha de vinil, 1 de laminação, 0,5 ml de tinta."
+            : "Quanto de cada insumo vai em UMA unidade. Ex.: 0,5 folha.",
       )}
       {section("embalagem", "Embalagem de cada envio", "Envelope, papelão, etiqueta, fita...")}
       {msg && <Alert tone={msg.ok ? "ok" : "bad"}>{msg.text}</Alert>}

@@ -3,6 +3,7 @@ import type { CostContext } from "./costs";
 import { one, sql } from "./db";
 import type { FeeTable, FeeTier } from "./fees/types";
 import type { FixedCost, KitItem, Product, ProductSupply, Settings, Supply } from "./types";
+import type { VariationValue } from "./variants";
 
 type Row = Record<string, unknown>;
 
@@ -42,4 +43,15 @@ export async function loadFeeTables(): Promise<FeeTable[]> {
     sql<FeeTier & Row>("select * from fee_tiers order by price_min"),
   ]);
   return tables.map((t) => ({ ...t, tiers: tiers.filter((x) => x.fee_table_id === t.id) }) as FeeTable);
+}
+
+export async function loadVariations(productId: string): Promise<VariationValue[]> {
+  return sql<VariationValue & Row>(
+    "select * from product_variation_values where product_id = $1 order by axis, position",
+    [productId],
+  );
+}
+
+export async function loadAllVariations(): Promise<VariationValue[]> {
+  return sql<VariationValue & Row>("select * from product_variation_values order by product_id, axis, position");
 }

@@ -85,6 +85,13 @@ export interface Product {
   ml_shipping_cost_manual: number;
   active: boolean;
   is_example: boolean;
+  marketplaces: Marketplace[];
+  is_custom: boolean;
+  cost_basis: "unidade" | "folha";
+  sheet_width_cm: number;
+  sheet_height_cm: number;
+  sheet_gap_mm: number;
+  setup_minutes: number;
 }
 
 export interface ProductSupply {

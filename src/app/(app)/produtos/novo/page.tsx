@@ -1,4 +1,5 @@
 import { ActionForm } from "@/components/action-form";
+import { PhotoInput } from "@/components/photo-input";
 import { Card, PageHeader } from "@/components/ui";
 import { createProduct } from "../actions";
 import { ProductFields } from "../product-fields";
@@ -16,6 +17,9 @@ export default async function NovoProdutoPage({ searchParams }: { searchParams: 
       <Card>
         <ActionForm action={createProduct} submitLabel="Salvar e montar ficha técnica">
           <input type="hidden" name="is_kit" value={isKit ? "1" : "0"} />
+          <div className="mb-5">
+            <PhotoInput label={isKit ? "Foto do kit (opcional)" : "Foto do produto (opcional)"} />
+          </div>
           <ProductFields isKit={isKit} />
         </ActionForm>
       </Card>

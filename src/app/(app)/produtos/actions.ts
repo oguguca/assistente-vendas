@@ -4,8 +4,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { dbMessage, one, sql, tx } from "@/lib/db";
+import { dbMessage, sql, tx } from "@/lib/db";
 import { attempt, bool, num, optStr, str, type ActionResult } from "@/lib/form";
+import { readPhoto, saveProductPhoto } from "@/lib/photos";
+import { MARKETPLACES, type Marketplace } from "@/lib/types";
+import { parseQuantities, parseSizes } from "@/lib/variants";
 
 const LISTING_TYPES = ["gold_special", "gold_pro"];
 
@@ -13,6 +16,7 @@ const PRODUCT_COLUMNS = [
   "name", "sku", "description", "original_art", "category_shopee", "category_tiktok", "ml_category_id",
   "weight_g", "pkg_length_cm", "pkg_width_cm", "pkg_height_cm", "stock", "min_stock", "production_minutes",
   "loss_pct", "ml_listing_type", "ml_logistic_type", "ml_shipping_mode", "ml_shipping_cost_manual", "active", "is_example",
+  "marketplaces", "is_custom", "cost_basis", "sheet_width_cm", "sheet_height_cm", "sheet_gap_mm", "setup_minutes",
 ] as const;
 
 function readProduct(f: FormData): unknown[] {
@@ -47,7 +51,41 @@ function readProduct(f: FormData): unknown[] {
     num(f, "ml_shipping_cost_manual", "Frete estimado", { min: 0, fallback: 0 }),
     bool(f, "active"),
     bool(f, "is_example"),
+    readMarketplaces(f),
+    str(f, "is_custom") === "1",
+    str(f, "cost_basis") === "folha" ? "folha" : "unidade",
+    num(f, "sheet_width_cm", "Largura da folha", { min: 1, fallback: 19 }),
+    num(f, "sheet_height_cm", "Altura da folha", { min: 1, fallback: 27 }),
+    num(f, "sheet_gap_mm", "Espaço entre adesivos", { min: 0, fallback: 3 }),
+    num(f, "setup_minutes", "Preparo por pedido", { min: 0, fallback: 0 }),
   ];
+}
+
+function readMarketplaces(f: FormData): Marketplace[] {
+  const list = f.getAll("marketplaces").map(String).filter((m): m is Marketplace => MARKETPLACES.includes(m as Marketplace));
+  if (list.length === 0) throw new Error("Marque pelo menos um marketplace onde vai vender.");
+  return [...new Set(list)];
+}
+
+function readVariations(f: FormData) {
+  return { qtys: parseQuantities(str(f, "var_quantities")), sizes: parseSizes(str(f, "var_sizes")) };
+}
+
+async function saveVariations(
+  c: { query: (text: string, params?: unknown[]) => Promise<unknown> },
+  productId: string,
+  v: { qtys: number[]; sizes: { w: number; h: number }[] },
+) {
+  await c.query("delete from product_variation_values where product_id = $1", [productId]);
+  for (const [i, q] of v.qtys.entries()) {
+    await c.query("insert into product_variation_values (product_id, axis, qty, position) values ($1, 'quantidade', $2, $3)", [productId, q, i]);
+  }
+  for (const [i, s] of v.sizes.entries()) {
+    await c.query(
+      "insert into product_variation_values (product_id, axis, width_cm, height_cm, position) values ($1, 'tamanho', $2, $3, $4)",
+      [productId, s.w, s.h, i],
+    );
+  }
 }
 
 function friendly(e: unknown): Error {
@@ -63,13 +101,22 @@ export async function createProduct(_prev: ActionResult | null, f: FormData): Pr
   const res = await attempt(async () => {
     const values = [...readProduct(f), bool(f, "is_kit")];
     const cols = [...PRODUCT_COLUMNS, "is_kit"];
-    const row = await one<{ id: string }>(
-      `insert into products (${cols.join(", ")}) values (${cols.map((_, i) => `$${i + 1}`).join(", ")}) returning id`,
-      values,
-    ).catch((e) => {
-      throw friendly(e);
+    const variations = readVariations(f);
+    const photo = await readPhoto(f);
+    const id = await tx(async (c) => {
+      const { rows } = await c
+        .query<{ id: string }>(
+          `insert into products (${cols.join(", ")}) values (${cols.map((_, i) => `$${i + 1}`).join(", ")}) returning id`,
+          values,
+        )
+        .catch((e) => {
+          throw friendly(e);
+        });
+      await saveVariations(c, rows[0].id, variations);
+      return rows[0].id;
     });
-    newId = row!.id;
+    if (photo) await saveProductPhoto(id, photo);
+    newId = id;
     revalidatePath("/", "layout");
   });
   if (res.ok && newId) redirect(`/produtos/${newId}#composicao`);
@@ -80,8 +127,13 @@ export async function updateProduct(id: string, _prev: ActionResult | null, f: F
   await requireUser();
   return attempt(async () => {
     const sets = PRODUCT_COLUMNS.map((c, i) => `${c} = $${i + 2}`).join(", ");
-    await sql(`update products set ${sets} where id = $1`, [id, ...readProduct(f)]).catch((e) => {
-      throw friendly(e);
+    const values = readProduct(f);
+    const variations = readVariations(f);
+    await tx(async (c) => {
+      await c.query(`update products set ${sets} where id = $1`, [id, ...values]).catch((e) => {
+        throw friendly(e);
+      });
+      await saveVariations(c, id, variations);
     });
     revalidatePath("/", "layout");
     return "Produto salvo.";
@@ -108,23 +160,12 @@ export async function saveComposition(id: string, input: z.infer<typeof composit
   });
 }
 
-const MAX_PHOTO = 3 * 1024 * 1024;
-const TYPES = ["image/jpeg", "image/png", "image/webp"];
-
 export async function uploadPhoto(id: string, _prev: ActionResult | null, f: FormData): Promise<ActionResult> {
   await requireUser();
   return attempt(async () => {
-    const file = f.get("photo");
-    if (!(file instanceof File) || file.size === 0) throw new Error("Escolha uma imagem.");
-    if (!TYPES.includes(file.type)) throw new Error("Use JPG, PNG ou WEBP.");
-    if (file.size > MAX_PHOTO) throw new Error("Imagem maior que 3 MB.");
-    const data = Buffer.from(await file.arrayBuffer()).toString("base64");
-    await sql(
-      `insert into product_photos (product_id, content_type, data_base64, updated_at) values ($1, $2, $3, now())
-       on conflict (product_id) do update set content_type = excluded.content_type, data_base64 = excluded.data_base64, updated_at = now()`,
-      [id, file.type, data],
-    );
-    await sql("update products set photo_url = $2 where id = $1", [id, `/api/fotos/${id}?v=${Date.now()}`]);
+    const photo = await readPhoto(f);
+    if (!photo) throw new Error("Escolha ou cole uma imagem.");
+    await saveProductPhoto(id, photo);
     revalidatePath("/", "layout");
     return "Foto atualizada.";
   });
@@ -167,6 +208,11 @@ export async function duplicateProduct(id: string) {
     const nid = ins[0].id;
     await c.query("insert into product_supplies (product_id, supply_id, role, qty) select $2, supply_id, role, qty from product_supplies where product_id = $1", [id, nid]);
     await c.query("insert into kit_items (kit_id, product_id, qty) select $2, product_id, qty from kit_items where kit_id = $1", [id, nid]);
+    await c.query(
+      `insert into product_variation_values (product_id, axis, qty, width_cm, height_cm, position)
+       select $2, axis, qty, width_cm, height_cm, position from product_variation_values where product_id = $1`,
+      [id, nid],
+    );
     return nid;
   });
   revalidatePath("/", "layout");

@@ -7,6 +7,7 @@ import { quoteMercadoLivre, type MlContext } from "../fees/mercadolivre";
 import type { FeeQuote, FeeSegment, FeeTable, FeeTableRef, SellerProfile } from "../fees/types";
 import { formatBRL, round2, todayISO } from "../format";
 import { getMlAuth } from "../integrations/ml-auth";
+import type { VariantCost } from "../variants";
 import { MARKETPLACE_LABEL, MARKETPLACES, type FixedCost, type Marketplace, type Product, type Settings } from "../types";
 import {
   baseCosts,
@@ -170,6 +171,12 @@ async function findPriceAsync(
   return { evaluation: null, infeasible: last === null || last.profit < 0 };
 }
 
+/** Marketplaces onde o produto é vendido (todos, se não marcado). */
+export function marketsOf(product: Pick<Product, "marketplaces">): Marketplace[] {
+  const set = product.marketplaces?.length ? product.marketplaces : MARKETPLACES;
+  return MARKETPLACES.filter((m) => set.includes(m));
+}
+
 function syncQuoter(pc: PricingContext, marketplace: Marketplace, product: Product, table: FeeTable) {
   const profile = profileOf(pc.catalog.settings);
   const threshold = table.params.free_shipping_min_price ?? 79;
@@ -195,7 +202,7 @@ export async function priceProduct(pc: PricingContext, product: Product): Promis
   const roundSuggested = (p: number) => roundUpToEnding(p, ending);
 
   return Promise.all(
-    MARKETPLACES.map(async (marketplace): Promise<MarketplacePricing> => {
+    marketsOf(product).map(async (marketplace): Promise<MarketplacePricing> => {
       const label = MARKETPLACE_LABEL[marketplace];
       const pricer = pricerFor(pc, marketplace, product);
       const empty: MarketplacePricing = {
@@ -360,7 +367,7 @@ export async function simulate(pc: PricingContext, product: Product, price: numb
   const cost = productCost(pc, product.id);
   const base = baseCosts(cost, pc.catalog.settings, pc.fixedCostsMonthly);
   return Promise.all(
-    MARKETPLACES.map(async (marketplace) => {
+    marketsOf(product).map(async (marketplace) => {
       const pricer = pricerFor(pc, marketplace, product);
       if (!pricer) return { marketplace, evaluation: null as Evaluation | null };
       const quote =
@@ -370,3 +377,37 @@ export async function simulate(pc: PricingContext, product: Product, price: numb
   );
 }
 
+
+export interface VariantPrice {
+  variant: VariantCost;
+  prices: Partial<Record<Marketplace, { suggested: Evaluation | null; minimum: Evaluation | null }>>;
+}
+
+/**
+ * Preço sugerido e mínimo de cada variação (quantidade × tamanho) em cada marketplace do produto.
+ * Usa as tabelas de taxas (no Mercado Livre, a tabela de estimativa) para não fazer centenas de consultas à API.
+ */
+export function priceVariants(pc: PricingContext, product: Product, variants: VariantCost[]): VariantPrice[] {
+  const settings = pc.catalog.settings;
+  const round = (p: number) => roundUpToEnding(p, settings.price_ending);
+  return variants.map((variant) => {
+    const base = baseCosts({ production: variant.production, packaging: variant.packaging }, settings, pc.fixedCostsMonthly);
+    const prices: VariantPrice["prices"] = {};
+    if (variant.warning && variant.production === 0) return { variant, prices };
+    for (const m of marketsOf(product)) {
+      const table = pickTable(pc.feeTables, m, variantFor(m, product.ml_listing_type), pc.today);
+      if (!table) continue;
+      const q = syncQuoter(pc, m, product, table);
+      const segs = segmentsFromTable(table, settings);
+      const opts =
+        m === "mercadolivre"
+          ? { shippingAbove: { threshold: table.params.free_shipping_min_price ?? 79, cost: product.ml_shipping_cost_manual } }
+          : {};
+      prices[m] = {
+        suggested: findPrice(segs, q, base, targetPct(settings), round, opts).evaluation,
+        minimum: findPrice(segs, q, base, 0, ceilCents, opts).evaluation,
+      };
+    }
+    return { variant, prices };
+  });
+}

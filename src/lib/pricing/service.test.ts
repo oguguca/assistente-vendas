@@ -30,7 +30,7 @@ const product = (id: string, extra: Partial<Product> = {}): Product => ({
   category_shopee: null, category_tiktok: null, ml_category_id: null, weight_g: 40,
   pkg_length_cm: 25, pkg_width_cm: 19, pkg_height_cm: 1, stock: 0, min_stock: 0,
   production_minutes: 5, loss_pct: 8, ml_listing_type: "gold_special", ml_logistic_type: "drop_off",
-  ml_shipping_mode: "me2", ml_shipping_cost_manual: 0, active: true, is_example: true, ...extra,
+  ml_shipping_mode: "me2", ml_shipping_cost_manual: 0, active: true, is_example: true, marketplaces: ["shopee", "mercadolivre", "tiktok"], is_custom: false, cost_basis: "unidade", sheet_width_cm: 19, sheet_height_cm: 27, sheet_gap_mm: 3, setup_minutes: 0, ...extra,
 });
 
 function ctx(): PricingContext {

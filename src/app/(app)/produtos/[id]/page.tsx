@@ -4,7 +4,8 @@ import { DeleteButton } from "@/components/delete-button";
 import { PhotoInput } from "@/components/photo-input";
 import { Alert, Button, Card, DecimalInput, Field, LinkButton, PageHeader } from "@/components/ui";
 import { computeCost } from "@/lib/costs";
-import { loadCatalog } from "@/lib/data";
+import { loadCatalog, loadVariations } from "@/lib/data";
+import { sizeLabel } from "@/lib/variants";
 import { formatBRL } from "@/lib/format";
 import { produceStock } from "../../pedidos/actions";
 import { deleteProduct, duplicateProduct, updateProduct, uploadPhoto } from "../actions";
@@ -22,7 +23,14 @@ export default async function ProdutoPage({
 }) {
   const { id } = await params;
   const sp = await searchParams;
-  const catalog = await loadCatalog();
+  const [catalog, variationValues] = await Promise.all([loadCatalog(), loadVariations(id)]);
+  const variations = {
+    quantities: variationValues.filter((v) => v.axis === "quantidade").map((v) => v.qty).join(", "),
+    sizes: variationValues
+      .filter((v) => v.axis === "tamanho")
+      .map((v) => sizeLabel(Number(v.width_cm), Number(v.height_cm)).replace(" cm", ""))
+      .join(", "),
+  };
   const p = catalog.products.find((x) => x.id === id);
   if (!p) notFound();
   const cost = computeCost(id, catalog);
@@ -57,7 +65,7 @@ export default async function ProdutoPage({
 
       <Card title={`1. Dados do ${what}`}>
         <ActionForm action={updateProduct.bind(null, id)}>
-          <ProductFields p={p} isKit={p.is_kit} />
+          <ProductFields p={p} isKit={p.is_kit} variations={variations} />
         </ActionForm>
       </Card>
 
@@ -66,6 +74,7 @@ export default async function ProdutoPage({
         <CompositionEditor
           productId={id}
           isKit={p.is_kit}
+          perSheet={p.cost_basis === "folha"}
           supplies={catalog.supplies.map((s) => ({ id: s.id, name: s.name, unit: s.unit, unit_cost: s.unit_cost, kind: s.kind }))}
           products={catalog.products
             .filter((x) => !x.is_kit && x.id !== id)
