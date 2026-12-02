@@ -3,7 +3,6 @@ import { PricingCard } from "@/components/pricing-card";
 import { Alert, Button, Card, DecimalInput, Field, LinkButton, PageHeader } from "@/components/ui";
 import { formatBRL, formatNumber } from "@/lib/format";
 import { loadPricingContext, priceProduct, productCost } from "@/lib/pricing/service";
-import { createClient } from "@/lib/supabase/server";
 import { MARKETPLACE_LABEL, MARKETPLACES } from "@/lib/types";
 import { saveListedPrices } from "./actions";
 
@@ -11,8 +10,7 @@ export const metadata = { title: "Preço do produto" };
 
 export default async function PrecoProdutoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const db = await createClient();
-  const pc = await loadPricingContext(db);
+  const pc = await loadPricingContext();
   const product = pc.catalog.products.find((p) => p.id === id);
   if (!product) notFound();
   const cost = productCost(pc, id);

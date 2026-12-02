@@ -32,6 +32,9 @@ export async function attempt(fn: () => Promise<string | void>): Promise<ActionR
     return { ok: true, message: message ?? undefined };
   } catch (e) {
     if (e && typeof e === "object" && "digest" in e && String((e as { digest: unknown }).digest).startsWith("NEXT_REDIRECT")) throw e;
+    const code = (e as { code?: string })?.code;
+    if (code === "23505") return { ok: false, error: "Já existe um registro com esse valor (duplicado)." };
+    if (code === "23503") return { ok: false, error: "Este item está sendo usado em outro cadastro." };
     return { ok: false, error: e instanceof Error ? e.message : "Erro inesperado" };
   }
 }

@@ -6,11 +6,9 @@
 create or replace function public.register_supply_purchase(p_supply_id uuid, p_price numeric, p_qty numeric)
 returns void
 language plpgsql
-security invoker
 set search_path = public
 as $$
 begin
-  if not public.is_member() then raise exception 'Acesso negado'; end if;
   if p_qty <= 0 then raise exception 'Quantidade deve ser maior que zero'; end if;
   if p_price < 0 then raise exception 'Valor pago inválido'; end if;
   update public.supplies
@@ -23,20 +21,17 @@ begin
 end;
 $$;
 
-grant execute on function public.register_supply_purchase(uuid, numeric, numeric) to authenticated;
 
 -- Substitui a ficha técnica e os itens de kit de um produto de uma vez.
 -- p_supplies: [{supply_id, role, qty}]   p_kit_items: [{product_id, qty}]
 create or replace function public.save_product_composition(p_product_id uuid, p_supplies jsonb, p_kit_items jsonb)
 returns void
 language plpgsql
-security invoker
 set search_path = public
 as $$
 declare
   v_is_kit boolean;
 begin
-  if not public.is_member() then raise exception 'Acesso negado'; end if;
   select is_kit into v_is_kit from public.products where id = p_product_id;
   if not found then raise exception 'Produto não encontrado'; end if;
 
@@ -65,4 +60,3 @@ begin
 end;
 $$;
 
-grant execute on function public.save_product_composition(uuid, jsonb, jsonb) to authenticated;

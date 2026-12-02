@@ -4,13 +4,11 @@ import { Badge, Empty, LinkButton, PageHeader } from "@/components/ui";
 import { computeCost } from "@/lib/costs";
 import { loadCatalog } from "@/lib/data";
 import { formatBRL } from "@/lib/format";
-import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Produtos e kits" };
 
 export default async function ProdutosPage() {
-  const db = await createClient();
-  const catalog = await loadCatalog(db);
+  const catalog = await loadCatalog();
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -37,7 +35,7 @@ export default async function ProdutosPage() {
               <li key={p.id} className="flex gap-3 rounded-lg border border-line bg-white p-3 shadow-sm">
                 <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md bg-stone-100">
                   {p.photo_url ? (
-                    <Image src={p.photo_url} alt={p.name} fill sizes="80px" className="object-cover" />
+                    <Image src={p.photo_url} alt={p.name} fill sizes="80px" unoptimized className="object-cover" />
                   ) : (
                     <span className="flex h-full items-center justify-center text-xs text-muted">sem foto</span>
                   )}

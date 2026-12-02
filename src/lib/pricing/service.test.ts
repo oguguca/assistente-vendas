@@ -104,11 +104,7 @@ describe("priceProduct", () => {
 
 /** Banco falso: nenhuma resposta em cache e inserts aceitos. */
 function fakeDb() {
-  const chain: Record<string, unknown> = {};
-  const self = () => chain;
-  for (const m of ["select", "eq", "gte", "order", "limit"]) chain[m] = self;
-  chain.maybeSingle = async () => ({ data: null, error: null });
-  return { from: () => ({ ...chain, insert: async () => ({ error: null }) }) } as never;
+  return { query: async () => ({ rows: [] }) } as never;
 }
 
 describe("Mercado Livre pela API oficial", () => {

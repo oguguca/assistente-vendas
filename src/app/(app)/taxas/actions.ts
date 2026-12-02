@@ -2,19 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { requireUser } from "@/lib/auth";
+import { dbMessage, sql, tx } from "@/lib/db";
 import { todayISO } from "@/lib/format";
-import { requireMember } from "@/lib/supabase/server";
 
 export async function markTableChecked(tableId: string, note?: string) {
-  const { supabase, email } = await requireMember();
+  const user = await requireUser();
   const today = todayISO();
-  const { error } = await supabase.from("fee_tables").update({ last_checked_at: today }).eq("id", tableId);
-  if (error) throw new Error(error.message);
-  await supabase.from("fee_table_checks").insert({
-    fee_table_id: tableId,
-    checked_at: today,
-    checked_by: email,
-    note: note || "Conferida na página oficial, sem mudanças",
+  await tx(async (c) => {
+    await c.query("update fee_tables set last_checked_at = $2 where id = $1", [tableId, today]);
+    await c.query("insert into fee_table_checks (fee_table_id, checked_at, checked_by, note) values ($1, $2, $3, $4)", [
+      tableId,
+      today,
+      user.email,
+      note || "Conferida na página oficial, sem mudanças",
+    ]);
   });
   revalidatePath("/", "layout");
 }
@@ -48,6 +50,7 @@ const versionSchema = z.object({
 export type NewVersionInput = z.infer<typeof versionSchema>;
 
 export async function createFeeVersion(input: NewVersionInput): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await requireUser();
   const parsed = versionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Dados inválidos" };
   const v = parsed.data;
@@ -61,25 +64,29 @@ export async function createFeeVersion(input: NewVersionInput): Promise<{ ok: tr
     if (i > 0 && tiers[i - 1].price_min === t.price_min) {
       return { ok: false, error: "Duas faixas começam no mesmo preço." };
     }
-    if (i > 0 && tiers[i - 1].price_max !== null && tiers[i - 1].price_max! >= t.price_min) {
+    const prevMax = i > 0 ? tiers[i - 1].price_max : null;
+    if (prevMax !== null && prevMax >= t.price_min) {
       return { ok: false, error: `Faixas ${i} e ${i + 1} se sobrepõem.` };
     }
   }
   if (tiers[0].price_min > 0) return { ok: false, error: "A primeira faixa deve começar em R$ 0,00." };
 
-  const { supabase } = await requireMember();
-  const { error } = await supabase.rpc("create_fee_table_version", {
-    p_marketplace: v.marketplace,
-    p_variant: v.variant,
-    p_valid_from: v.valid_from,
-    p_last_checked_at: v.last_checked_at,
-    p_source_urls: v.source_urls,
-    p_is_estimate: v.is_estimate,
-    p_notes: v.notes,
-    p_params: v.params,
-    p_tiers: tiers,
-  });
-  if (error) return { ok: false, error: error.message };
+  try {
+    await sql("select create_fee_table_version($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)", [
+      v.marketplace,
+      v.variant,
+      v.valid_from,
+      v.last_checked_at,
+      v.source_urls,
+      v.is_estimate,
+      v.notes,
+      JSON.stringify(v.params),
+      JSON.stringify(tiers),
+      user.email,
+    ]);
+  } catch (e) {
+    return { ok: false, error: dbMessage(e) };
+  }
   revalidatePath("/", "layout");
   return { ok: true };
 }

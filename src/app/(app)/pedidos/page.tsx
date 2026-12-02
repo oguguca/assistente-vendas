@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge, Button, Card, Empty, Field, Input, LinkButton, PageHeader, Select, Table } from "@/components/ui";
 import { formatBRL, formatDateTime, todayISO } from "@/lib/format";
 import { ORDER_STATUS, STATUS_LABEL, type Order, type OrderStatus } from "@/lib/orders/types";
-import { createClient } from "@/lib/supabase/server";
+import { sql } from "@/lib/db";
 import { MARKETPLACE_LABEL, MARKETPLACES, type Marketplace } from "@/lib/types";
 import { StatusSelect } from "./status-select";
 
@@ -16,25 +16,32 @@ export default async function PedidosPage({
   searchParams: Promise<{ status?: string; marketplace?: string; mes?: string; divergentes?: string }>;
 }) {
   const sp = await searchParams;
-  const db = await createClient();
   const month = /^\d{4}-\d{2}$/.test(sp.mes ?? "") ? sp.mes! : todayISO().slice(0, 7);
   const [y, m] = month.split("-").map(Number);
   const start = new Date(Date.UTC(y, m - 1, 1, 3)).toISOString();
   const end = new Date(Date.UTC(y, m, 1, 3)).toISOString();
 
-  let q = db
-    .from("orders")
-    .select("*, order_items(qty, title, sku, product_id)")
-    .gte("order_date", start)
-    .lt("order_date", end)
-    .order("order_date", { ascending: false })
-    .limit(500);
-  if (sp.status && ORDER_STATUS.some((s) => s.value === sp.status)) q = q.eq("status", sp.status);
-  if (sp.marketplace && MARKETPLACES.includes(sp.marketplace as Marketplace)) q = q.eq("marketplace", sp.marketplace);
-  if (sp.divergentes === "1") q = q.eq("fee_flagged", true);
-  const { data, error } = await q;
-  if (error) throw new Error(error.message);
-  const orders = (data ?? []) as Row[];
+  const where = ["o.order_date >= $1", "o.order_date < $2"];
+  const params: unknown[] = [start, end];
+  if (sp.status && ORDER_STATUS.some((s) => s.value === sp.status)) {
+    params.push(sp.status);
+    where.push(`o.status = $${params.length}`);
+  }
+  if (sp.marketplace && MARKETPLACES.includes(sp.marketplace as Marketplace)) {
+    params.push(sp.marketplace);
+    where.push(`o.marketplace = $${params.length}`);
+  }
+  if (sp.divergentes === "1") where.push("o.fee_flagged");
+  const orders = await sql<Row & Record<string, unknown>>(
+    `select o.*,
+            coalesce((select json_agg(json_build_object('qty', oi.qty, 'title', oi.title, 'sku', oi.sku, 'product_id', oi.product_id))
+                        from order_items oi where oi.order_id = o.id), '[]'::json) as order_items
+       from orders o
+      where ${where.join(" and ")}
+      order by o.order_date desc
+      limit 500`,
+    params,
+  );
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">

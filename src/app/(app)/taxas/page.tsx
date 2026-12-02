@@ -4,7 +4,6 @@ import { loadFeeTables, loadSettings } from "@/lib/data";
 import { currentTables, staleTables } from "@/lib/fees/engine";
 import type { FeeTable, FeeTier } from "@/lib/fees/types";
 import { daysBetween, formatBRL, formatDate, formatPct, todayISO } from "@/lib/format";
-import { createClient } from "@/lib/supabase/server";
 import { MARKETPLACE_LABEL } from "@/lib/types";
 import { CheckButton } from "./check-button";
 
@@ -125,8 +124,7 @@ function TableCard({ table, history, today, maxDays }: { table: FeeTable; histor
 }
 
 export default async function TaxasPage() {
-  const db = await createClient();
-  const [tables, settings] = await Promise.all([loadFeeTables(db), loadSettings(db)]);
+  const [tables, settings] = await Promise.all([loadFeeTables(), loadSettings()]);
   const today = todayISO();
   const current = currentTables(tables, today).sort((a, b) => a.marketplace.localeCompare(b.marketplace) || a.variant.localeCompare(b.variant));
   const stale = staleTables(current, today, settings.fee_check_max_days);

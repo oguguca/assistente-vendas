@@ -1,5 +1,5 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { sql, tx } from "../db";
 import type { Marketplace } from "../types";
 import type { NormalizedOrder, OrderStatus } from "./types";
 
@@ -42,110 +42,96 @@ function matcher(products: ProductRef[], listings: ListingRef[]) {
 }
 
 /**
- * Grava pedidos vindos das APIs ou de relatórios.
+ * Grava pedidos vindos das APIs ou de relatórios (um pedido por transação).
  * - Pedido novo já enviado/entregue/cancelado (histórico): entra sem mexer no estoque,
  *   a menos que applyStock = true.
  * - Pedido existente: atualiza valores e taxas reais; se o marketplace informar envio,
  *   aplica a baixa de estoque pelo set_order_status.
  */
 export async function upsertOrders(
-  db: SupabaseClient,
   orders: NormalizedOrder[],
-  source: "api" | "import",
+  source: "api" | "import" | "manual",
+  actor: string,
   opts: { applyStock?: boolean } = {},
 ): Promise<UpsertSummary> {
-  const [{ data: products, error: e1 }, { data: listings, error: e2 }] = await Promise.all([
-    db.from("products").select("id, sku"),
-    db.from("product_listings").select("product_id, marketplace, external_sku, external_item_id"),
+  const [products, listings] = await Promise.all([
+    sql<ProductRef & Record<string, unknown>>("select id, sku from products"),
+    sql<ListingRef & Record<string, unknown>>("select product_id, marketplace, external_sku, external_item_id from product_listings"),
   ]);
-  if (e1 || e2) throw new Error((e1 ?? e2)!.message);
-  const match = matcher((products ?? []) as ProductRef[], (listings ?? []) as ListingRef[]);
+  const match = matcher(products, listings);
   const summary: UpsertSummary = { created: 0, updated: 0, unmatchedSkus: [], orderIds: [] };
-  const now = new Date().toISOString();
 
   for (const o of orders) {
-    const items = o.items.map((it) => ({
-      product_id: match(o.marketplace, it.sku, it.external_item_id),
-      external_item_id: it.external_item_id,
-      sku: it.sku,
-      title: it.title,
-      qty: it.qty,
-      unit_price: it.unit_price,
-    }));
+    const items = o.items.map((it) => ({ ...it, product_id: match(o.marketplace, it.sku, it.external_item_id) }));
     for (const it of items) {
       if (!it.product_id) summary.unmatchedSkus.push(it.sku ?? it.external_item_id ?? it.title ?? "?");
     }
 
-    const values = {
-      marketplace: o.marketplace,
-      external_id: o.external_id,
-      order_date: o.order_date,
-      buyer_name: o.buyer_name,
-      items_total: o.items_total,
-      seller_discount: o.seller_discount,
-      fee_actual: o.fee_actual,
-      fee_actual_detail: o.fee_actual_detail,
-      shipping_seller_actual: o.shipping_seller_actual,
-      net_received: o.net_received,
-      source,
-      raw: o.raw,
-      synced_at: now,
-    };
+    const id = await tx(async (c) => {
+      const { rows } = await c.query<{ id: string; status: OrderStatus; stock_shipped: boolean }>(
+        "select id, status, stock_shipped from orders where marketplace = $1 and external_id = $2 for update",
+        [o.marketplace, o.external_id],
+      );
+      const existing = rows[0];
+      let orderId: string;
 
-    const { data: existing } = await db
-      .from("orders")
-      .select("id, status, stock_shipped")
-      .eq("marketplace", o.marketplace)
-      .eq("external_id", o.external_id)
-      .maybeSingle();
-
-    let orderId: string;
-    if (existing) {
-      orderId = existing.id;
-      // Não apaga taxa real já conhecida se o novo arquivo não trouxer a coluna.
-      const patch = Object.fromEntries(Object.entries(values).filter(([, v]) => v !== null && v !== undefined));
-      const { error } = await db.from("orders").update(patch).eq("id", orderId);
-      if (error) throw new Error(`Pedido ${o.external_id}: ${error.message}`);
-      if (items.length) {
-        await db.from("order_items").delete().eq("order_id", orderId);
-        const { error: ei } = await db.from("order_items").insert(items.map((it) => ({ ...it, order_id: orderId })));
-        if (ei) throw new Error(`Itens do pedido ${o.external_id}: ${ei.message}`);
+      if (existing) {
+        orderId = existing.id;
+        // coalesce: não apaga taxa real já conhecida se o novo arquivo não trouxer a coluna.
+        await c.query(
+          `update orders set
+             order_date = $2, buyer_name = coalesce($3, buyer_name), items_total = $4, seller_discount = $5,
+             fee_actual = coalesce($6, fee_actual), fee_actual_detail = coalesce($7, fee_actual_detail),
+             shipping_seller_actual = coalesce($8, shipping_seller_actual), net_received = coalesce($9, net_received),
+             raw = coalesce($10, raw), synced_at = now()
+           where id = $1`,
+          [orderId, o.order_date, o.buyer_name, o.items_total, o.seller_discount, o.fee_actual,
+           o.fee_actual_detail ? JSON.stringify(o.fee_actual_detail) : null, o.shipping_seller_actual, o.net_received,
+           o.raw ? JSON.stringify(o.raw) : null],
+        );
+        if (items.length) await c.query("delete from order_items where order_id = $1", [orderId]);
+        summary.updated++;
+      } else {
+        const status = o.status ?? "a_produzir";
+        const historical = !opts.applyStock && (SHIPPED.includes(status) || CLOSED.includes(status));
+        const { rows: ins } = await c.query<{ id: string }>(
+          `insert into orders (marketplace, external_id, order_date, status, buyer_name, items_total, seller_discount,
+                               fee_actual, fee_actual_detail, shipping_seller_actual, net_received, source, raw,
+                               stock_produced, stock_shipped, synced_at)
+           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$14, now())
+           returning id`,
+          [o.marketplace, o.external_id, o.order_date, opts.applyStock && SHIPPED.includes(status) ? "a_produzir" : status,
+           o.buyer_name, o.items_total, o.seller_discount, o.fee_actual,
+           o.fee_actual_detail ? JSON.stringify(o.fee_actual_detail) : null, o.shipping_seller_actual, o.net_received,
+           source, o.raw ? JSON.stringify(o.raw) : null, historical],
+        );
+        orderId = ins[0].id;
+        summary.created++;
       }
-      if (o.status && o.status !== existing.status) {
-        if (SHIPPED.includes(o.status) && !existing.stock_shipped && !CLOSED.includes(existing.status)) {
-          const { error: es } = await db.rpc("set_order_status", { p_order_id: orderId, p_status: o.status });
-          if (es) throw new Error(es.message);
-        } else if (CLOSED.includes(o.status) || SHIPPED.includes(o.status)) {
-          await db.from("orders").update({ status: o.status }).eq("id", orderId);
+
+      for (const it of items) {
+        await c.query(
+          `insert into order_items (order_id, product_id, external_item_id, sku, title, qty, unit_price)
+           values ($1,$2,$3,$4,$5,$6,$7)`,
+          [orderId, it.product_id, it.external_item_id, it.sku, it.title, it.qty, it.unit_price],
+        );
+      }
+
+      // Status informado pelo marketplace
+      if (o.status) {
+        if (existing && o.status !== existing.status) {
+          if (SHIPPED.includes(o.status) && !existing.stock_shipped && !CLOSED.includes(existing.status)) {
+            await c.query("select set_order_status($1, $2, $3)", [orderId, o.status, actor]);
+          } else if (CLOSED.includes(o.status) || SHIPPED.includes(o.status)) {
+            await c.query("update orders set status = $2 where id = $1", [orderId, o.status]);
+          }
+        } else if (!existing && opts.applyStock && SHIPPED.includes(o.status)) {
+          await c.query("select set_order_status($1, $2, $3)", [orderId, o.status, actor]);
         }
       }
-      summary.updated++;
-    } else {
-      const status = o.status ?? "a_produzir";
-      const historical = !opts.applyStock && (SHIPPED.includes(status) || CLOSED.includes(status));
-      const { data: row, error } = await db
-        .from("orders")
-        .insert({
-          ...values,
-          status: opts.applyStock && SHIPPED.includes(status) ? "a_produzir" : status,
-          stock_produced: historical,
-          stock_shipped: historical,
-        })
-        .select("id")
-        .single();
-      if (error) throw new Error(`Pedido ${o.external_id}: ${error.message}`);
-      orderId = row.id;
-      if (items.length) {
-        const { error: ei } = await db.from("order_items").insert(items.map((it) => ({ ...it, order_id: orderId })));
-        if (ei) throw new Error(`Itens do pedido ${o.external_id}: ${ei.message}`);
-      }
-      if (opts.applyStock && SHIPPED.includes(status)) {
-        const { error: es } = await db.rpc("set_order_status", { p_order_id: orderId, p_status: status });
-        if (es) throw new Error(es.message);
-      }
-      summary.created++;
-    }
-    summary.orderIds.push(orderId);
+      return orderId;
+    });
+    summary.orderIds.push(id);
   }
   summary.unmatchedSkus = [...new Set(summary.unmatchedSkus)];
   return summary;

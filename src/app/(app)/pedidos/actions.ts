@@ -2,12 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { requireUser } from "@/lib/auth";
+import { one, sql } from "@/lib/db";
 import { attempt, num, optStr, str, type ActionResult } from "@/lib/form";
 import { autoMap, findHeaderRow, IMPORT_FIELDS, rowsToOrders, type Mapping } from "@/lib/orders/import";
 import { readSpreadsheet } from "@/lib/orders/parse-file";
 import type { NormalizedOrder, OrderStatus } from "@/lib/orders/types";
 import { upsertOrders } from "@/lib/orders/upsert";
-import { requireMember } from "@/lib/supabase/server";
 import type { Marketplace } from "@/lib/types";
 
 const MARKETS: Marketplace[] = ["shopee", "tiktok", "mercadolivre"];
@@ -15,18 +16,16 @@ const STATUSES: OrderStatus[] = ["a_produzir", "produzido", "enviado", "entregue
 
 export async function changeOrderStatus(orderId: string, status: OrderStatus) {
   if (!STATUSES.includes(status)) throw new Error("Status inválido");
-  const { supabase } = await requireMember();
-  const { error } = await supabase.rpc("set_order_status", { p_order_id: orderId, p_status: status });
-  if (error) throw new Error(error.message);
+  const user = await requireUser();
+  await sql("select set_order_status($1, $2, $3)", [orderId, status, user.email]);
   revalidatePath("/", "layout");
 }
 
 export async function produceStock(productId: string, _prev: ActionResult | null, f: FormData): Promise<ActionResult> {
+  const user = await requireUser();
   return attempt(async () => {
     const qty = Math.trunc(num(f, "qty", "Quantidade", { min: 1 }));
-    const { supabase } = await requireMember();
-    const { error } = await supabase.rpc("produce_stock", { p_product_id: productId, p_qty: qty });
-    if (error) throw new Error(error.message);
+    await sql("select produce_stock($1, $2, $3)", [productId, qty, user.email]);
     revalidatePath("/", "layout");
     return `${qty} unidade(s) produzida(s): insumos baixados e estoque somado.`;
   });
@@ -44,7 +43,7 @@ export interface PreviewResult {
 
 export async function previewImport(form: FormData): Promise<PreviewResult> {
   try {
-    await requireMember();
+    await requireUser();
     const file = form.get("file");
     if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Escolha um arquivo." };
     const rows = await readSpreadsheet(file);
@@ -76,7 +75,7 @@ export interface ImportSummary {
 
 export async function confirmImport(form: FormData): Promise<ImportSummary> {
   try {
-    const { supabase } = await requireMember();
+    const user = await requireUser();
     const file = form.get("file");
     const marketplace = String(form.get("marketplace")) as Marketplace;
     if (!MARKETS.includes(marketplace)) return { ok: false, error: "Escolha o marketplace." };
@@ -89,7 +88,7 @@ export async function confirmImport(form: FormData): Promise<ImportSummary> {
     const rows = await readSpreadsheet(file);
     const { orders, skipped } = rowsToOrders(marketplace, rows, headerRow, mapping);
     if (orders.length === 0) return { ok: false, error: "Nenhum pedido encontrado com esse mapeamento.", skipped };
-    const summary = await upsertOrders(supabase, orders, "import", { applyStock: form.get("applyStock") === "on" });
+    const summary = await upsertOrders(orders, "import", user.email, { applyStock: form.get("applyStock") === "on" });
     const flagged = await afterOrdersChanged(summary.orderIds);
     revalidatePath("/", "layout");
     return { ok: true, created: summary.created, updated: summary.updated, unmatchedSkus: summary.unmatchedSkus, skipped, flagged };
@@ -106,8 +105,8 @@ async function afterOrdersChanged(orderIds: string[]): Promise<number> {
 
 export async function createManualOrder(_prev: ActionResult | null, f: FormData): Promise<ActionResult> {
   let id: string | null = null;
+  const user = await requireUser();
   const res = await attempt(async () => {
-    const { supabase } = await requireMember();
     const marketplace = str(f, "marketplace") as Marketplace;
     if (!MARKETS.includes(marketplace)) throw new Error("Escolha o marketplace.");
     const external_id = str(f, "external_id");
@@ -115,7 +114,9 @@ export async function createManualOrder(_prev: ActionResult | null, f: FormData)
     const date = str(f, "order_date");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("Informe a data do pedido.");
     const productId = str(f, "product_id");
-    const { data: product } = await supabase.from("products").select("sku, name").eq("id", productId).maybeSingle();
+    const product = /^[0-9a-f-]{36}$/i.test(productId)
+      ? await one<{ sku: string; name: string }>("select sku, name from products where id = $1", [productId])
+      : null;
     if (!product) throw new Error("Escolha o produto.");
     const qty = Math.trunc(num(f, "qty", "Quantidade", { min: 1 }));
     const unit = num(f, "unit_price", "Preço unitário", { min: 0.01 });
@@ -136,8 +137,7 @@ export async function createManualOrder(_prev: ActionResult | null, f: FormData)
       net_received: null,
       raw: null,
     };
-    const summary = await upsertOrders(supabase, [order], "import");
-    await supabase.from("orders").update({ source: "manual" }).eq("id", summary.orderIds[0]);
+    const summary = await upsertOrders([order], "manual", user.email);
     await afterOrdersChanged(summary.orderIds);
     id = summary.orderIds[0];
     revalidatePath("/", "layout");
@@ -147,10 +147,9 @@ export async function createManualOrder(_prev: ActionResult | null, f: FormData)
 }
 
 export async function saveOrderNotes(orderId: string, _prev: ActionResult | null, f: FormData): Promise<ActionResult> {
+  await requireUser();
   return attempt(async () => {
-    const { supabase } = await requireMember();
-    const { error } = await supabase.from("orders").update({ notes: optStr(f, "notes") }).eq("id", orderId);
-    if (error) throw new Error(error.message);
+    await sql("update orders set notes = $2 where id = $1", [orderId, optStr(f, "notes")]);
     revalidatePath(`/pedidos/${orderId}`);
     return "Observação salva.";
   });

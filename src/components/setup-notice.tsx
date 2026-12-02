@@ -1,34 +1,27 @@
-export function isSupabaseConfigured() {
-  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+export function isAppConfigured() {
+  return Boolean(process.env.DATABASE_URL && process.env.AUTH_SECRET && process.env.AUTH_SECRET.length >= 32);
 }
 
-/** Tela mostrada enquanto o arquivo .env.local não tem as chaves do Supabase. */
+/** Tela mostrada enquanto o .env.local não tem o banco e o segredo de login. */
 export function SetupNotice() {
   return (
     <main className="mx-auto max-w-2xl p-6">
       <h1 className="text-2xl font-semibold">Configure o banco de dados</h1>
-      <p className="mt-2 text-sm text-muted">O sistema está rodando, mas ainda não está ligado a um projeto Supabase.</p>
+      <p className="mt-2 text-sm text-muted">O sistema está rodando, mas ainda não está ligado ao banco.</p>
       <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm">
         <li>
-          Crie um projeto gratuito em{" "}
-          <a className="text-cyan underline" href="https://supabase.com/dashboard" target="_blank" rel="noopener noreferrer">
-            supabase.com
-          </a>
-          .
+          Crie um projeto em{" "}
+          <a className="text-cyan underline" href="https://console.neon.tech" target="_blank" rel="noopener noreferrer">
+            neon.tech
+          </a>{" "}
+          e copie a string de conexão (pooled).
         </li>
         <li>
-          No SQL Editor do projeto, rode em ordem os arquivos de <code>supabase/migrations/</code> e, se quiser os dados de exemplo,{" "}
-          <code>supabase/seed.sql</code>.
+          Copie <code>.env.example</code> para <code>.env.local</code> e preencha <code>DATABASE_URL</code> e <code>AUTH_SECRET</code>{" "}
+          (texto aleatório com 32+ caracteres).
         </li>
         <li>
-          Copie <code>.env.example</code> para <code>.env.local</code> e preencha <code>NEXT_PUBLIC_SUPABASE_URL</code>,{" "}
-          <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> e <code>SUPABASE_SERVICE_ROLE_KEY</code> (Project Settings → API).
-        </li>
-        <li>
-          Em Authentication → Users, crie os 2 usuários e libere os e-mails:
-          <pre className="mt-1 overflow-x-auto rounded bg-white p-2 text-xs">
-            insert into public.app_members (email) values (&apos;voce@exemplo.com&apos;), (&apos;socio@exemplo.com&apos;);
-          </pre>
+          Rode <code>npm run db:migrate -- --seed</code> e depois <code>npm run criar-usuario -- seu@email.com &quot;Seu nome&quot;</code>.
         </li>
         <li>Reinicie o servidor (npm run dev).</li>
       </ol>

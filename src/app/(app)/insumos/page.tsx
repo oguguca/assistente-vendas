@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Badge, Card, Empty, LinkButton, PageHeader, Table } from "@/components/ui";
 import { loadSupplies } from "@/lib/data";
 import { formatBRL, formatNumber } from "@/lib/format";
-import { createClient } from "@/lib/supabase/server";
 import type { SupplyKind } from "@/lib/types";
 
 export const metadata = { title: "Insumos" };
@@ -13,8 +12,7 @@ const KINDS: { kind: SupplyKind; label: string }[] = [
 ];
 
 export default async function InsumosPage() {
-  const db = await createClient();
-  const supplies = await loadSupplies(db);
+  const supplies = await loadSupplies();
   const low = supplies.filter((s) => s.min_stock > 0 && s.stock <= s.min_stock);
 
   return (

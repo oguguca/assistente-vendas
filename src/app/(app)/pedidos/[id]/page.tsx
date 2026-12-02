@@ -4,7 +4,7 @@ import { ActionForm } from "@/components/action-form";
 import { Badge, Card, PageHeader, Table, Textarea } from "@/components/ui";
 import { formatBRL, formatDateTime } from "@/lib/format";
 import type { Order, OrderItem, OrderStatus } from "@/lib/orders/types";
-import { createClient } from "@/lib/supabase/server";
+import { one, sql } from "@/lib/db";
 import { MARKETPLACE_LABEL } from "@/lib/types";
 import { saveOrderNotes } from "../actions";
 import { StatusSelect } from "../status-select";
@@ -21,10 +21,15 @@ const FEE_LABEL: Record<string, string> = {
 
 export default async function PedidoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const db = await createClient();
-  const { data } = await db.from("orders").select("*, order_items(*, products(name, sku))").eq("id", id).maybeSingle();
-  if (!data) notFound();
-  const o = data as Order & { order_items: (OrderItem & { products: { name: string; sku: string } | null })[] };
+  const order = await one<Order & Record<string, unknown>>("select * from orders where id = $1", [id]).catch(() => null);
+  if (!order) notFound();
+  const items = await sql<OrderItem & { product_name: string | null } & Record<string, unknown>>(
+    `select oi.*, p.name as product_name
+       from order_items oi left join products p on p.id = oi.product_id
+      where oi.order_id = $1`,
+    [id],
+  );
+  const o = { ...order, order_items: items };
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -49,9 +54,9 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
             {o.order_items.map((it) => (
               <tr key={it.id}>
                 <td>
-                  {it.products ? (
+                  {it.product_name ? (
                     <Link href={`/produtos/${it.product_id}`} className="hover:underline">
-                      {it.products.name}
+                      {it.product_name}
                     </Link>
                   ) : (
                     <>

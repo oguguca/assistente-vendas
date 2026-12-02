@@ -3,15 +3,13 @@ import { PriceBar } from "@/components/price-bar";
 import { Alert, Button, Card, DecimalInput, Field, PageHeader, Select } from "@/components/ui";
 import { formatBRL, formatPct, parseDecimal } from "@/lib/format";
 import { loadPricingContext, simulate } from "@/lib/pricing/service";
-import { createClient } from "@/lib/supabase/server";
 import { MARKETPLACE_LABEL } from "@/lib/types";
 
 export const metadata = { title: "Simulador de lucro" };
 
 export default async function SimuladorPage({ searchParams }: { searchParams: Promise<{ produto?: string; preco?: string }> }) {
   const sp = await searchParams;
-  const db = await createClient();
-  const pc = await loadPricingContext(db);
+  const pc = await loadPricingContext();
   const products = pc.catalog.products.filter((p) => p.active);
   const product = products.find((p) => p.id === sp.produto) ?? products[0];
   const price = parseDecimal(sp.preco ?? "");

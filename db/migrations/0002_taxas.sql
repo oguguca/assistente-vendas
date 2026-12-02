@@ -133,11 +133,11 @@ create or replace function public.create_fee_table_version(
   p_is_estimate boolean,
   p_notes text,
   p_params jsonb,
-  p_tiers jsonb
+  p_tiers jsonb,
+  p_actor text
 )
 returns uuid
 language plpgsql
-security invoker
 set search_path = public
 as $$
 declare
@@ -145,9 +145,6 @@ declare
   v_version int;
   v_tier jsonb;
 begin
-  if not public.is_member() then
-    raise exception 'Acesso negado';
-  end if;
   if jsonb_typeof(p_tiers) <> 'array' or jsonb_array_length(p_tiers) = 0 then
     raise exception 'Informe ao menos uma faixa de preço.';
   end if;
@@ -162,7 +159,7 @@ begin
                                  source_urls, is_estimate, notes, params, created_by)
   values (p_marketplace, coalesce(p_variant, 'padrao'), v_version, p_valid_from, p_last_checked_at,
           coalesce(p_source_urls, '{}'), coalesce(p_is_estimate, false), p_notes,
-          coalesce(p_params, '{}'::jsonb), auth.jwt() ->> 'email')
+          coalesce(p_params, '{}'::jsonb), p_actor)
   returning id into v_id;
 
   for v_tier in select * from jsonb_array_elements(p_tiers)
@@ -183,25 +180,13 @@ begin
   end loop;
 
   insert into public.fee_table_checks (fee_table_id, checked_at, checked_by, note)
-  values (v_id, p_last_checked_at, auth.jwt() ->> 'email', 'Versão criada');
+  values (v_id, p_last_checked_at, p_actor, 'Versão criada');
 
   return v_id;
 end;
 $$;
 
-grant execute on function public.create_fee_table_version(text, text, date, date, text[], boolean, text, jsonb, jsonb) to authenticated;
 
--- RLS
-do $$
-declare t text;
-begin
-  foreach t in array array['fee_tables', 'fee_tiers', 'fee_table_checks', 'ml_fee_quotes', 'ml_shipping_quotes']
-  loop
-    execute format('alter table public.%I enable row level security', t);
-    execute format('create policy "membros acessam" on public.%I for all to authenticated
-                    using (public.is_member()) with check (public.is_member())', t);
-  end loop;
-end $$;
 
 -- =====================================================================
 -- Valores iniciais (conferidos nas páginas oficiais em 02/12/2026)

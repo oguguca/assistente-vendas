@@ -4,7 +4,6 @@ import { Alert, PageHeader } from "@/components/ui";
 import { loadFeeTables } from "@/lib/data";
 import { FEE_SOURCES, pickTable } from "@/lib/fees/engine";
 import { formatBRL, todayISO } from "@/lib/format";
-import { createClient } from "@/lib/supabase/server";
 import { MARKETPLACE_LABEL, type Marketplace } from "@/lib/types";
 import { VersionForm } from "./version-form";
 
@@ -20,8 +19,7 @@ export default async function NovaVersaoPage({
   if (!["shopee", "tiktok", "mercadolivre"].includes(marketplace)) notFound();
   const variant = sp.variant ?? (marketplace === "mercadolivre" ? "gold_special" : "padrao");
 
-  const db = await createClient();
-  const tables = await loadFeeTables(db);
+  const tables = await loadFeeTables();
   const today = todayISO();
   const base =
     pickTable(tables, marketplace, variant, today) ??

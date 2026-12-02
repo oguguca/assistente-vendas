@@ -1,5 +1,5 @@
 -- =====================================================================
--- 0001 - Base: membros, configurações, custos fixos, insumos, produtos, kits
+-- 0001 - Base: usuários, configurações, custos fixos, insumos, produtos, kits
 -- =====================================================================
 
 
@@ -17,35 +17,15 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------
--- Membros autorizados (somente estes e-mails acessam os dados)
--- Cadastre os 2 usuários em Authentication > Users e depois:
---   insert into public.app_members (email) values ('voce@exemplo.com'), ('socio@exemplo.com');
+-- Usuários do sistema (login próprio). Crie com: npm run criar-usuario
 -- ---------------------------------------------------------------------
-create table public.app_members (
-  email text primary key check (email = lower(email)),
-  display_name text,
+create table public.app_users (
+  id uuid primary key default gen_random_uuid(),
+  email text not null unique check (email = lower(email)),
+  name text,
+  password_hash text not null,
   created_at timestamptz not null default now()
 );
-
-create or replace function public.is_member()
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select exists (
-    select 1 from public.app_members m
-    where m.email = lower(coalesce(auth.jwt() ->> 'email', ''))
-  );
-$$;
-
-revoke all on function public.is_member() from public;
-grant execute on function public.is_member() to authenticated;
-
-alter table public.app_members enable row level security;
-create policy "membros leem membros" on public.app_members
-  for select to authenticated using (public.is_member());
 
 -- ---------------------------------------------------------------------
 -- Configurações gerais (linha única, id = 1)
@@ -210,35 +190,11 @@ create table public.kit_items (
 );
 
 -- ---------------------------------------------------------------------
--- RLS: apenas membros autorizados
+-- Fotos de produtos (guardadas no próprio banco, servidas por /api/fotos/:id)
 -- ---------------------------------------------------------------------
-do $$
-declare t text;
-begin
-  foreach t in array array['settings', 'fixed_costs', 'craft_capabilities', 'supplies',
-                           'products', 'product_supplies', 'kit_items']
-  loop
-    execute format('alter table public.%I enable row level security', t);
-    execute format('create policy "membros acessam" on public.%I for all to authenticated
-                    using (public.is_member()) with check (public.is_member())', t);
-  end loop;
-end $$;
-
--- ---------------------------------------------------------------------
--- Fotos de produtos (bucket público para exibição; envio só por membros)
--- ---------------------------------------------------------------------
-insert into storage.buckets (id, name, public)
-values ('product-photos', 'product-photos', true)
-on conflict (id) do nothing;
-
-create policy "membros enviam fotos" on storage.objects
-  for insert to authenticated
-  with check (bucket_id = 'product-photos' and public.is_member());
-
-create policy "membros alteram fotos" on storage.objects
-  for update to authenticated
-  using (bucket_id = 'product-photos' and public.is_member());
-
-create policy "membros removem fotos" on storage.objects
-  for delete to authenticated
-  using (bucket_id = 'product-photos' and public.is_member());
+create table public.product_photos (
+  product_id uuid primary key references public.products(id) on delete cascade,
+  content_type text not null check (content_type in ('image/jpeg', 'image/png', 'image/webp')),
+  data_base64 text not null,
+  updated_at timestamptz not null default now()
+);

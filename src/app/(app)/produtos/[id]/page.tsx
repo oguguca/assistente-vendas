@@ -5,7 +5,6 @@ import { Alert, Button, Card, DecimalInput, Field, LinkButton, PageHeader } from
 import { computeCost } from "@/lib/costs";
 import { loadCatalog } from "@/lib/data";
 import { formatBRL } from "@/lib/format";
-import { createClient } from "@/lib/supabase/server";
 import { produceStock } from "../../pedidos/actions";
 import { deleteProduct, updateProduct, uploadPhoto } from "../actions";
 import { CompositionEditor } from "../composition-editor";
@@ -15,8 +14,7 @@ export const metadata = { title: "Produto" };
 
 export default async function ProdutoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const db = await createClient();
-  const catalog = await loadCatalog(db);
+  const catalog = await loadCatalog();
   const p = catalog.products.find((x) => x.id === id);
   if (!p) notFound();
   const cost = computeCost(id, catalog);
@@ -87,7 +85,7 @@ export default async function ProdutoPage({ params }: { params: Promise<{ id: st
         <div className="flex flex-wrap items-start gap-4">
           <div className="relative h-32 w-32 overflow-hidden rounded-md bg-stone-100">
             {p.photo_url ? (
-              <Image src={p.photo_url} alt={p.name} fill sizes="128px" className="object-cover" />
+              <Image src={p.photo_url} alt={p.name} fill sizes="128px" unoptimized className="object-cover" />
             ) : (
               <span className="flex h-full items-center justify-center text-xs text-muted">sem foto</span>
             )}

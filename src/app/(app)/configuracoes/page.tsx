@@ -2,7 +2,6 @@ import { ActionForm } from "@/components/action-form";
 import { Badge, Button, Card, DecimalInput, Field, Input, PageHeader, Select, Table } from "@/components/ui";
 import { loadFixedCosts, loadSettings } from "@/lib/data";
 import { formatBRL } from "@/lib/format";
-import { createClient } from "@/lib/supabase/server";
 import { addFixedCost, deleteFixedCost, saveSettings } from "./actions";
 
 export const metadata = { title: "Configurações" };
@@ -17,8 +16,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export default async function ConfiguracoesPage() {
-  const db = await createClient();
-  const [s, fixedCosts] = await Promise.all([loadSettings(db), loadFixedCosts(db)]);
+  const [s, fixedCosts] = await Promise.all([loadSettings(), loadFixedCosts()]);
   const fixedTotal = fixedCosts.reduce((t, c) => t + Number(c.monthly_amount), 0);
 
   return (

@@ -1,15 +1,16 @@
 import { ActionForm } from "@/components/action-form";
 import { Card, DecimalInput, Field, Input, PageHeader, Select } from "@/components/ui";
 import { todayISO } from "@/lib/format";
-import { createClient } from "@/lib/supabase/server";
+import { sql } from "@/lib/db";
 import { MARKETPLACE_LABEL, MARKETPLACES } from "@/lib/types";
 import { createManualOrder } from "../actions";
 
 export const metadata = { title: "Lançar pedido" };
 
 export default async function NovoPedidoPage() {
-  const db = await createClient();
-  const { data: products } = await db.from("products").select("id, name, sku").eq("active", true).order("name");
+  const products = await sql<{ id: string; name: string; sku: string }>(
+    "select id, name, sku from products where active order by name",
+  );
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -37,7 +38,7 @@ export default async function NovoPedidoPage() {
             </Field>
             <Field label="Produto ou kit" className="sm:col-span-2">
               <Select name="product_id" required>
-                {(products ?? []).map((p) => (
+                {products.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} ({p.sku})
                   </option>

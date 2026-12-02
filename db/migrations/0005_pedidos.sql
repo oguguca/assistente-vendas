@@ -83,26 +83,15 @@ create table public.stock_movements (
 
 create index stock_movements_created_idx on public.stock_movements (created_at desc);
 
-do $$
-declare t text;
-begin
-  foreach t in array array['orders', 'order_items', 'stock_movements']
-  loop
-    execute format('alter table public.%I enable row level security', t);
-    execute format('create policy "membros acessam" on public.%I for all to authenticated
-                    using (public.is_member()) with check (public.is_member())', t);
-  end loop;
-end $$;
 
 -- ---------------------------------------------------------------------
 -- Estoque
 -- ---------------------------------------------------------------------
 
 -- Produção de N unidades de um produto (não kit): consome insumos de produção e soma ao estoque.
-create or replace function public._produce(p_product_id uuid, p_qty numeric, p_reason text, p_order uuid)
+create or replace function public._produce(p_product_id uuid, p_qty numeric, p_reason text, p_order uuid, p_actor text)
 returns void
 language plpgsql
-security invoker
 set search_path = public
 as $$
 declare r record;
@@ -113,42 +102,38 @@ begin
   loop
     update public.supplies set stock = stock - r.qty * p_qty where id = r.supply_id;
     insert into public.stock_movements (supply_id, qty_delta, reason, order_id, created_by)
-    values (r.supply_id, -r.qty * p_qty, p_reason, p_order, auth.jwt() ->> 'email');
+    values (r.supply_id, -r.qty * p_qty, p_reason, p_order, p_actor);
   end loop;
   update public.products set stock = stock + p_qty where id = p_product_id;
   insert into public.stock_movements (product_id, qty_delta, reason, order_id, created_by)
-  values (p_product_id, p_qty, p_reason, p_order, auth.jwt() ->> 'email');
+  values (p_product_id, p_qty, p_reason, p_order, p_actor);
 end;
 $$;
 
 -- Registrar produção manual (estoque adiantado).
-create or replace function public.produce_stock(p_product_id uuid, p_qty int)
+create or replace function public.produce_stock(p_product_id uuid, p_qty int, p_actor text)
 returns void
 language plpgsql
-security invoker
 set search_path = public
 as $$
 declare v_kit boolean;
 begin
-  if not public.is_member() then raise exception 'Acesso negado'; end if;
   if p_qty <= 0 then raise exception 'Quantidade deve ser maior que zero'; end if;
   select is_kit into v_kit from public.products where id = p_product_id;
   if not found then raise exception 'Produto não encontrado'; end if;
   if v_kit then raise exception 'Registre a produção das cartelas/itens do kit, não do kit.'; end if;
-  perform public._produce(p_product_id, p_qty, 'Produção registrada', null);
+  perform public._produce(p_product_id, p_qty, 'Produção registrada', null, p_actor);
 end;
 $$;
 
-grant execute on function public.produce_stock(uuid, int) to authenticated;
 
 -- Aplica a baixa de estoque conforme o status do pedido.
 --  produzido: consome insumos de produção dos itens (kits: dos componentes + extras do kit) e soma ao estoque dos produtos.
 --  enviado / entregue: baixa o estoque dos produtos vendidos e consome a embalagem de envio.
 -- Cada etapa é aplicada uma única vez (stock_produced / stock_shipped).
-create or replace function public.set_order_status(p_order_id uuid, p_status text)
+create or replace function public.set_order_status(p_order_id uuid, p_status text, p_actor text)
 returns void
 language plpgsql
-security invoker
 set search_path = public
 as $$
 declare
@@ -158,7 +143,6 @@ declare
   pk record;
   v_is_kit boolean;
 begin
-  if not public.is_member() then raise exception 'Acesso negado'; end if;
   if p_status not in ('a_produzir', 'produzido', 'enviado', 'entregue', 'devolvido', 'cancelado') then
     raise exception 'Status inválido';
   end if;
@@ -172,16 +156,16 @@ begin
       select is_kit into v_is_kit from public.products where id = it.product_id;
       if v_is_kit then
         for comp in select product_id, qty from public.kit_items where kit_id = it.product_id loop
-          perform public._produce(comp.product_id, comp.qty * it.qty, 'Produção do pedido', p_order_id);
+          perform public._produce(comp.product_id, comp.qty * it.qty, 'Produção do pedido', p_order_id, p_actor);
         end loop;
         -- insumos extras do próprio kit
         for pk in select supply_id, qty from public.product_supplies where product_id = it.product_id and role = 'producao' loop
           update public.supplies set stock = stock - pk.qty * it.qty where id = pk.supply_id;
           insert into public.stock_movements (supply_id, qty_delta, reason, order_id, created_by)
-          values (pk.supply_id, -pk.qty * it.qty, 'Produção do pedido (kit)', p_order_id, auth.jwt() ->> 'email');
+          values (pk.supply_id, -pk.qty * it.qty, 'Produção do pedido (kit)', p_order_id, p_actor);
         end loop;
       else
-        perform public._produce(it.product_id, it.qty, 'Produção do pedido', p_order_id);
+        perform public._produce(it.product_id, it.qty, 'Produção do pedido', p_order_id, p_actor);
       end if;
     end loop;
     update public.orders set stock_produced = true where id = p_order_id;
@@ -195,18 +179,18 @@ begin
         for comp in select product_id, qty from public.kit_items where kit_id = it.product_id loop
           update public.products set stock = stock - comp.qty * it.qty where id = comp.product_id;
           insert into public.stock_movements (product_id, qty_delta, reason, order_id, created_by)
-          values (comp.product_id, -comp.qty * it.qty, 'Envio do pedido (kit)', p_order_id, auth.jwt() ->> 'email');
+          values (comp.product_id, -comp.qty * it.qty, 'Envio do pedido (kit)', p_order_id, p_actor);
         end loop;
       else
         update public.products set stock = stock - it.qty where id = it.product_id;
         insert into public.stock_movements (product_id, qty_delta, reason, order_id, created_by)
-        values (it.product_id, -it.qty, 'Envio do pedido', p_order_id, auth.jwt() ->> 'email');
+        values (it.product_id, -it.qty, 'Envio do pedido', p_order_id, p_actor);
       end if;
       -- embalagem de envio do item vendido (kit = embalagem única do kit)
       for pk in select supply_id, qty from public.product_supplies where product_id = it.product_id and role = 'embalagem' loop
         update public.supplies set stock = stock - pk.qty * it.qty where id = pk.supply_id;
         insert into public.stock_movements (supply_id, qty_delta, reason, order_id, created_by)
-        values (pk.supply_id, -pk.qty * it.qty, 'Embalagem do pedido', p_order_id, auth.jwt() ->> 'email');
+        values (pk.supply_id, -pk.qty * it.qty, 'Embalagem do pedido', p_order_id, p_actor);
       end loop;
     end loop;
     update public.orders set stock_shipped = true where id = p_order_id;
@@ -216,6 +200,3 @@ begin
 end;
 $$;
 
-grant execute on function public.set_order_status(uuid, text) to authenticated;
-revoke all on function public._produce(uuid, numeric, text, uuid) from public;
-grant execute on function public._produce(uuid, numeric, text, uuid) to authenticated;

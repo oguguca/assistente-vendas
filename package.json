@@ -8,14 +8,16 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:check": "node scripts/check-db.mjs",
+    "criar-usuario": "node scripts/create-user.mjs"
   },
   "dependencies": {
-    "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.120.0",
     "exceljs": "^4.4.0",
     "next": "16.4.x",
     "papaparse": "^5.7.1",
+    "pg": "^8.23.1",
     "react": "^19",
     "react-dom": "^19",
     "server-only": "^0.0.1",
@@ -25,6 +27,7 @@
     "@tailwindcss/postcss": "^4",
     "@types/node": "^24.19.4",
     "@types/papaparse": "^5.5.2",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",

@@ -1,42 +1,45 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CostContext } from "./costs";
+import { one, sql } from "./db";
 import type { FeeTable, FeeTier } from "./fees/types";
 import type { FixedCost, KitItem, Product, ProductSupply, Settings, Supply } from "./types";
 
-function must<T>(res: { data: T | null; error: { message: string } | null }, what: string): T {
-  if (res.error) throw new Error(`Erro ao carregar ${what}: ${res.error.message}`);
-  return res.data as T;
+type Row = Record<string, unknown>;
+
+export async function loadSettings(): Promise<Settings> {
+  const s = await one<Settings & Row>("select * from settings where id = 1");
+  if (!s) throw new Error("Configurações não encontradas. Rode npm run db:migrate.");
+  return s;
 }
 
-export async function loadSettings(db: SupabaseClient): Promise<Settings> {
-  return must(await db.from("settings").select("*").eq("id", 1).single(), "configurações");
+export async function loadFixedCosts(): Promise<FixedCost[]> {
+  return sql<FixedCost & Row>("select * from fixed_costs order by name");
 }
 
-export async function loadFixedCosts(db: SupabaseClient): Promise<FixedCost[]> {
-  return must(await db.from("fixed_costs").select("*").order("name"), "custos fixos");
+export async function loadSupplies(): Promise<Supply[]> {
+  return sql<Supply & Row>("select * from supplies order by kind, name");
 }
 
-export async function loadSupplies(db: SupabaseClient): Promise<Supply[]> {
-  return must(await db.from("supplies").select("*").order("kind").order("name"), "insumos");
+export async function loadProducts(): Promise<Product[]> {
+  return sql<Product & Row>("select * from products order by is_kit, name");
 }
 
-export async function loadCatalog(db: SupabaseClient): Promise<CostContext & { fixedCosts: FixedCost[]; settings: Settings }> {
+export async function loadCatalog(): Promise<CostContext & { fixedCosts: FixedCost[]; settings: Settings }> {
   const [settings, supplies, products, productSupplies, kitItems, fixedCosts] = await Promise.all([
-    loadSettings(db),
-    loadSupplies(db),
-    db.from("products").select("*").order("is_kit").order("name").then((r) => must<Product[]>(r, "produtos")),
-    db.from("product_supplies").select("*").then((r) => must<ProductSupply[]>(r, "fichas técnicas")),
-    db.from("kit_items").select("*").then((r) => must<KitItem[]>(r, "itens de kit")),
-    loadFixedCosts(db),
+    loadSettings(),
+    loadSupplies(),
+    loadProducts(),
+    sql<ProductSupply & Row>("select * from product_supplies"),
+    sql<KitItem & Row>("select * from kit_items"),
+    loadFixedCosts(),
   ]);
   return { settings, supplies, products, productSupplies, kitItems, fixedCosts };
 }
 
-export async function loadFeeTables(db: SupabaseClient): Promise<FeeTable[]> {
-  const rows = must<(Omit<FeeTable, "tiers"> & { tiers: FeeTier[] })[]>(
-    await db.from("fee_tables").select("*, tiers:fee_tiers(*)").order("marketplace").order("variant").order("version", { ascending: false }),
-    "tabelas de taxas",
-  );
-  return rows.map((r) => ({ ...r, tiers: [...r.tiers].sort((a, b) => a.price_min - b.price_min) }));
+export async function loadFeeTables(): Promise<FeeTable[]> {
+  const [tables, tiers] = await Promise.all([
+    sql<Omit<FeeTable, "tiers"> & Row>("select * from fee_tables order by marketplace, variant, version desc"),
+    sql<FeeTier & Row>("select * from fee_tiers order by price_min"),
+  ]);
+  return tables.map((t) => ({ ...t, tiers: tiers.filter((x) => x.fee_table_id === t.id) }) as FeeTable);
 }

@@ -2,14 +2,12 @@ import Link from "next/link";
 import { Alert, Badge, Card, Empty, LinkButton, PageHeader, Table } from "@/components/ui";
 import { formatBRL, formatPct } from "@/lib/format";
 import { loadPricingContext, priceProduct, productCost } from "@/lib/pricing/service";
-import { createClient } from "@/lib/supabase/server";
 import { MARKETPLACE_LABEL, MARKETPLACES } from "@/lib/types";
 
 export const metadata = { title: "Precificação" };
 
 export default async function PrecosPage() {
-  const db = await createClient();
-  const pc = await loadPricingContext(db);
+  const pc = await loadPricingContext();
   const products = pc.catalog.products.filter((p) => p.active);
   const rows = await Promise.all(
     products.map(async (product) => ({ product, cost: productCost(pc, product.id), pricing: await priceProduct(pc, product) })),

@@ -1,7 +1,7 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { computeCost, type CostBreakdown, type CostContext } from "../costs";
 import { loadCatalog, loadFeeTables } from "../data";
+import { pool, sql } from "../db";
 import { pickTable, quoteFromTable, segmentsFromTable, tierBoundaries, variantFor } from "../fees/engine";
 import { quoteMercadoLivre, type MlContext } from "../fees/mercadolivre";
 import type { FeeQuote, FeeSegment, FeeTable, FeeTableRef, SellerProfile } from "../fees/types";
@@ -54,22 +54,22 @@ export interface MarketplacePricing {
   notes: string[];
 }
 
-export async function loadPricingContext(db: SupabaseClient): Promise<PricingContext> {
-  const [catalog, feeTables, listingsRes, auth] = await Promise.all([
-    loadCatalog(db),
-    loadFeeTables(db),
-    db.from("product_listings").select("product_id, marketplace, listed_price, external_item_id, external_sku"),
+export async function loadPricingContext(): Promise<PricingContext> {
+  const [catalog, feeTables, listings, auth] = await Promise.all([
+    loadCatalog(),
+    loadFeeTables(),
+    sql<Listing & Record<string, unknown>>("select product_id, marketplace, listed_price, external_item_id, external_sku from product_listings"),
     getMlAuth().catch(() => null),
   ]);
   const today = todayISO();
   return {
     catalog,
     feeTables,
-    listings: (listingsRes.data ?? []) as Listing[],
+    listings,
     today,
     fixedCostsMonthly: catalog.fixedCosts.reduce((s, c) => s + Number(c.monthly_amount), 0),
     ml: {
-      db,
+      db: pool(),
       token: auth?.token ?? null,
       sellerId: auth?.sellerId ?? null,
       estimateTable: null,

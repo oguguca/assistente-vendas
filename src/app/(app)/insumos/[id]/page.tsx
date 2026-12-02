@@ -2,23 +2,25 @@ import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { Button, Card, DecimalInput, Field, PageHeader } from "@/components/ui";
 import { formatBRL, formatNumber } from "@/lib/format";
-import { createClient } from "@/lib/supabase/server";
+import { one, sql } from "@/lib/db";
 import type { Supply } from "@/lib/types";
 import { deleteSupply, registerPurchase, saveSupply } from "../actions";
 import { SupplyFields } from "../supply-fields";
 
 export const metadata = { title: "Editar insumo" };
 
-type Use = { qty: number; role: string; products: { name: string } | null };
+type Use = { qty: number; role: string; product_name: string };
 
 export default async function InsumoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const db = await createClient();
-  const { data } = await db.from("supplies").select("*").eq("id", id).maybeSingle();
-  if (!data) notFound();
-  const s = data as Supply;
-  const { data: usesData } = await db.from("product_supplies").select("qty, role, products(name)").eq("supply_id", id);
-  const uses = (usesData ?? []) as unknown as Use[];
+  const s = await one<Supply & Record<string, unknown>>("select * from supplies where id = $1", [id]).catch(() => null);
+  if (!s) notFound();
+  const uses = await sql<Use & Record<string, unknown>>(
+    `select ps.qty, ps.role, p.name as product_name
+       from product_supplies ps join products p on p.id = ps.product_id
+      where ps.supply_id = $1 order by p.name`,
+    [id],
+  );
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -50,7 +52,7 @@ export default async function InsumoPage({ params }: { params: Promise<{ id: str
           <ul className="list-disc pl-5 text-sm">
             {uses.map((u, i) => (
               <li key={i}>
-                {u.products?.name} — {formatNumber(Number(u.qty), 4)} {s.unit} ({u.role === "producao" ? "produção" : "embalagem"}) ={" "}
+                {u.product_name} — {formatNumber(Number(u.qty), 4)} {s.unit} ({u.role === "producao" ? "produção" : "embalagem"}) ={" "}
                 {formatBRL(Number(u.qty) * s.unit_cost)}
               </li>
             ))}

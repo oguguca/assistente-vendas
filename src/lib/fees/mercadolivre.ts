@@ -1,5 +1,5 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Queryable } from "../db";
 import { round2 } from "../format";
 import type { Product } from "../types";
 import { quoteFromTable, tableRef } from "./engine";
@@ -10,7 +10,7 @@ const API = "https://api.mercadolibre.com";
 const CACHE_HOURS = 12;
 
 export interface MlContext {
-  db: SupabaseClient;
+  db: Queryable;
   /** Token OAuth do Mercado Livre (null = API não configurada). */
   token: string | null;
   sellerId: string | null;
@@ -46,24 +46,20 @@ export async function fetchListingPrice(
 ): Promise<ListingPriceResult> {
   const price = round2(args.price);
   const since = new Date(Date.now() - CACHE_HOURS * 3_600_000).toISOString();
-  const cached = await ctx.db
-    .from("ml_fee_quotes")
-    .select("sale_fee_amount, percentage_fee, fixed_fee, created_at")
-    .eq("price", price)
-    .eq("category_id", args.categoryId)
-    .eq("listing_type_id", args.listingType)
-    .eq("logistic_type", args.logisticType)
-    .eq("shipping_mode", args.shippingMode)
-    .gte("created_at", since)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (cached.data) {
+  const { rows: cachedRows } = await ctx.db.query<{ sale_fee_amount: number; percentage_fee: number; fixed_fee: number; created_at: string }>(
+    `select sale_fee_amount, percentage_fee, fixed_fee, created_at from ml_fee_quotes
+      where price = $1 and category_id = $2 and listing_type_id = $3 and logistic_type = $4 and shipping_mode = $5
+        and created_at >= $6
+      order by created_at desc limit 1`,
+    [price, args.categoryId, args.listingType, args.logisticType, args.shippingMode, since],
+  );
+  const cached = cachedRows[0];
+  if (cached) {
     return {
-      saleFee: Number(cached.data.sale_fee_amount),
-      pct: Number(cached.data.percentage_fee),
-      fixed: Number(cached.data.fixed_fee),
-      fetchedAt: cached.data.created_at,
+      saleFee: Number(cached.sale_fee_amount),
+      pct: Number(cached.percentage_fee),
+      fixed: Number(cached.fixed_fee),
+      fetchedAt: cached.created_at,
     };
   }
 
@@ -87,17 +83,12 @@ export async function fetchListingPrice(
     fixed: Number(details.fixed_fee ?? 0),
     fetchedAt: new Date().toISOString(),
   };
-  await ctx.db.from("ml_fee_quotes").insert({
-    price,
-    category_id: args.categoryId,
-    listing_type_id: args.listingType,
-    logistic_type: args.logisticType,
-    shipping_mode: args.shippingMode,
-    sale_fee_amount: result.saleFee,
-    percentage_fee: result.pct,
-    fixed_fee: result.fixed,
-    response: item,
-  });
+  await ctx.db.query(
+    `insert into ml_fee_quotes (price, category_id, listing_type_id, logistic_type, shipping_mode,
+                                sale_fee_amount, percentage_fee, fixed_fee, response)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    [price, args.categoryId, args.listingType, args.logisticType, args.shippingMode, result.saleFee, result.pct, result.fixed, JSON.stringify(item)],
+  );
   return result;
 }
 
@@ -122,19 +113,14 @@ export async function fetchSellerShippingCost(
   if (!dimensions) return null;
   const p = round2(price);
   const since = new Date(Date.now() - CACHE_HOURS * 3_600_000).toISOString();
-  const cached = await ctx.db
-    .from("ml_shipping_quotes")
-    .select("seller_cost, created_at")
-    .eq("dimensions", dimensions)
-    .eq("price", p)
-    .eq("listing_type_id", product.ml_listing_type)
-    .eq("logistic_type", product.ml_logistic_type)
-    .eq("shipping_mode", product.ml_shipping_mode)
-    .gte("created_at", since)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (cached.data) return { cost: Number(cached.data.seller_cost), fetchedAt: cached.data.created_at };
+  const { rows: shipRows } = await ctx.db.query<{ seller_cost: number; created_at: string }>(
+    `select seller_cost, created_at from ml_shipping_quotes
+      where dimensions = $1 and price = $2 and listing_type_id = $3 and logistic_type = $4 and shipping_mode = $5
+        and created_at >= $6
+      order by created_at desc limit 1`,
+    [dimensions, p, product.ml_listing_type, product.ml_logistic_type, product.ml_shipping_mode, since],
+  );
+  if (shipRows[0]) return { cost: Number(shipRows[0].seller_cost), fetchedAt: shipRows[0].created_at };
 
   const qs = new URLSearchParams({
     dimensions,
@@ -150,16 +136,11 @@ export async function fetchSellerShippingCost(
   };
   const cost = body.coverage?.all_country?.list_cost;
   if (typeof cost !== "number") return null;
-  await ctx.db.from("ml_shipping_quotes").insert({
-    product_id: product.id,
-    price: p,
-    dimensions,
-    listing_type_id: product.ml_listing_type,
-    logistic_type: product.ml_logistic_type,
-    shipping_mode: product.ml_shipping_mode,
-    seller_cost: cost,
-    response: body,
-  });
+  await ctx.db.query(
+    `insert into ml_shipping_quotes (product_id, price, dimensions, listing_type_id, logistic_type, shipping_mode, seller_cost, response)
+     values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [product.id, p, dimensions, product.ml_listing_type, product.ml_logistic_type, product.ml_shipping_mode, cost, JSON.stringify(body)],
+  );
   return { cost, fetchedAt: new Date().toISOString() };
 }
 

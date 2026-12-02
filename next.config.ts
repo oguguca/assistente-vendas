@@ -4,9 +4,6 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: { bodySizeLimit: "6mb" },
   },
-  images: {
-    remotePatterns: [{ protocol: "https", hostname: "**.supabase.co" }],
-  },
 };
 
 export default nextConfig;

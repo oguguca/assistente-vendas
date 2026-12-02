@@ -1,18 +1,20 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireUser } from "@/lib/auth";
+import { sql } from "@/lib/db";
 import { parseDecimal } from "@/lib/format";
-import { requireMember } from "@/lib/supabase/server";
 import { MARKETPLACES } from "@/lib/types";
 
 export async function saveListedPrices(productId: string, form: FormData) {
-  const { supabase } = await requireMember();
+  await requireUser();
   for (const m of MARKETPLACES) {
     const price = parseDecimal(String(form.get(m) ?? ""));
-    const { error } = await supabase
-      .from("product_listings")
-      .upsert({ product_id: productId, marketplace: m, listed_price: price && price > 0 ? price : null }, { onConflict: "product_id,marketplace" });
-    if (error) throw new Error(error.message);
+    await sql(
+      `insert into product_listings (product_id, marketplace, listed_price) values ($1, $2, $3)
+       on conflict (product_id, marketplace) do update set listed_price = excluded.listed_price`,
+      [productId, m, price && price > 0 ? price : null],
+    );
   }
   revalidatePath(`/precos/${productId}`);
   revalidatePath("/precos");
