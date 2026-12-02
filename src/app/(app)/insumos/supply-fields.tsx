@@ -1,7 +1,16 @@
 import { DecimalInput, Field, Input, Select, Textarea } from "@/components/ui";
 import type { Supply } from "@/lib/types";
 
-const UNITS = ["folha", "un", "ml", "m", "m²", "g", "rolo", "cm"];
+const UNITS: [string, string][] = [
+  ["un", "unidade: caixa, envelope, etiqueta, saquinho"],
+  ["folha", "folha: papel adesivo, papel A4"],
+  ["ml", "mililitro: tinta"],
+  ["m", "metro: fita, plástico bolha, bobina"],
+  ["m²", "metro quadrado: lona, vinil em rolo"],
+  ["g", "grama"],
+  ["rolo", "rolo inteiro"],
+  ["cm", "centímetro"],
+];
 
 export function SupplyFields({ s }: { s?: Supply }) {
   return (
@@ -28,15 +37,17 @@ export function SupplyFields({ s }: { s?: Supply }) {
             <DecimalInput name="qty_purchased" defaultValue={s?.qty_purchased ?? 1} required placeholder="20" />
           </Field>
           <Field label="Unidade">
-            <Input name="unit" defaultValue={s?.unit} required list="unidades" placeholder="folha" />
+            <Input name="unit" defaultValue={s?.unit} required list="unidades" placeholder="un" />
             <datalist id="unidades">
-              {UNITS.map((u) => (
-                <option key={u} value={u} />
+              {UNITS.map(([u, label]) => (
+                <option key={u} value={u} label={label} />
               ))}
             </datalist>
           </Field>
         </div>
-        <p className="mt-2 text-xs text-muted">O sistema divide o valor pela quantidade para saber o custo de cada unidade.</p>
+        <p className="mt-2 text-xs text-muted">
+          Ex.: paguei R$ 27,68 por 50 un (caixas) = R$ 0,55 cada caixa. O sistema faz essa conta sozinho.
+        </p>
         <Field label="Link de onde comprei (opcional)" hint="Para conferir o preço atual com um clique, já que ele muda." className="mt-3">
           <Input name="purchase_url" type="text" inputMode="url" autoComplete="off" defaultValue={s?.purchase_url ?? ""} placeholder="https://shopee.com.br/..." />
         </Field>
