@@ -4,7 +4,7 @@ import { parseDecimal, formatBRL, round2 } from "./format";
 import type { Product, Supply } from "./types";
 
 function supply(id: string, unit_cost: number, kind: "producao" | "embalagem" = "producao"): Supply {
-  return { id, name: id, kind, unit: "un", price_paid: unit_cost, qty_purchased: 1, unit_cost, stock: 0, min_stock: 0, is_example: false, notes: null };
+  return { id, name: id, kind, unit: "un", price_paid: unit_cost, qty_purchased: 1, unit_cost, stock: 0, min_stock: 0, is_example: false, notes: null, purchase_url: null, price_updated_at: "2026-12-01T00:00:00Z" };
 }
 
 function product(id: string, extra: Partial<Product> = {}): Product {

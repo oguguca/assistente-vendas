@@ -37,6 +37,9 @@ export function SupplyFields({ s }: { s?: Supply }) {
           </Field>
         </div>
         <p className="mt-2 text-xs text-muted">O sistema divide o valor pela quantidade para saber o custo de cada unidade.</p>
+        <Field label="Link de onde comprei (opcional)" hint="Para conferir o preço atual com um clique, já que ele muda." className="mt-3">
+          <Input name="purchase_url" type="text" inputMode="url" autoComplete="off" defaultValue={s?.purchase_url ?? ""} placeholder="https://shopee.com.br/..." />
+        </Field>
       </fieldset>
 
       <div className="grid gap-4 sm:grid-cols-2">

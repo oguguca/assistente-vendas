@@ -53,6 +53,8 @@ export interface Supply {
   min_stock: number;
   is_example: boolean;
   notes: string | null;
+  purchase_url: string | null;
+  price_updated_at: string;
 }
 
 export type MlListingType = "gold_special" | "gold_pro";

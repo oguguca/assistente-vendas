@@ -13,6 +13,15 @@ function readSupply(f: FormData) {
   if (kind !== "producao" && kind !== "embalagem") throw new Error("Escolha o tipo do insumo.");
   const unit = str(f, "unit");
   if (!unit) throw new Error("Informe a unidade (ex.: folha, ml, un, m).");
+  let url = optStr(f, "purchase_url");
+  if (url && !/^https?:\/\//i.test(url)) url = `https://${url}`;
+  if (url) {
+    try {
+      new URL(url);
+    } catch {
+      throw new Error("O link de compra não parece um endereço válido.");
+    }
+  }
   return [
     name,
     kind,
@@ -23,6 +32,7 @@ function readSupply(f: FormData) {
     num(f, "min_stock", "Estoque mínimo", { min: 0, fallback: 0 }),
     bool(f, "is_example"),
     optStr(f, "notes"),
+    url,
   ];
 }
 
@@ -33,13 +43,13 @@ export async function saveSupply(id: string | null, _prev: ActionResult | null, 
     if (id) {
       await sql(
         `update supplies set name=$2, kind=$3, unit=$4, price_paid=$5, qty_purchased=$6, stock=$7, min_stock=$8,
-                is_example=$9, notes=$10 where id=$1`,
+                is_example=$9, notes=$10, purchase_url=$11 where id=$1`,
         [id, ...v],
       );
     } else {
       await sql(
-        `insert into supplies (name, kind, unit, price_paid, qty_purchased, stock, min_stock, is_example, notes)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+        `insert into supplies (name, kind, unit, price_paid, qty_purchased, stock, min_stock, is_example, notes, purchase_url)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
         v,
       );
     }

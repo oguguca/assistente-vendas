@@ -28,7 +28,21 @@ export default async function InsumoPage({ params }: { params: Promise<{ id: str
       <PageHeader
         title={s.name}
         subtitle={`Custo atual: R$ ${formatNumber(s.unit_cost, 4)} por ${s.unit}`}
-        actions={<LinkButton href="/insumos">← Voltar</LinkButton>}
+        actions={
+          <>
+            <LinkButton href="/insumos">← Voltar</LinkButton>
+            {s.purchase_url && (
+              <a
+                href={s.purchase_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-10 items-center rounded-md border border-line bg-white px-4 text-sm font-medium hover:bg-stone-50"
+              >
+                Ver preço na loja ↗
+              </a>
+            )}
+          </>
+        }
       />
       <Card>
         <ActionForm action={saveSupply.bind(null, id)}>

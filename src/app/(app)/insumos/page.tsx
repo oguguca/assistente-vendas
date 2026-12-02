@@ -2,7 +2,7 @@ import Link from "next/link";
 import { DeleteButton } from "@/components/delete-button";
 import { Badge, Card, Empty, LinkButton, PageHeader } from "@/components/ui";
 import { loadSupplies } from "@/lib/data";
-import { formatBRL, formatNumber } from "@/lib/format";
+import { daysBetween, formatBRL, formatDate, formatNumber, todayISO } from "@/lib/format";
 import type { SupplyKind } from "@/lib/types";
 import { deleteSupply } from "./actions";
 
@@ -19,6 +19,7 @@ function unitCost(v: number) {
 
 export default async function InsumosPage() {
   const supplies = await loadSupplies();
+  const today = todayISO();
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -41,6 +42,8 @@ export default async function InsumosPage() {
             <ul className="divide-y divide-line">
               {list.map((s) => {
                 const low = s.min_stock > 0 && s.stock <= s.min_stock;
+                const priceDay = todayISO(new Date(s.price_updated_at));
+                const priceAge = daysBetween(priceDay, today);
                 return (
                   <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
                     <div className="min-w-48 flex-1">
@@ -53,12 +56,24 @@ export default async function InsumosPage() {
                         <strong className="text-ink">
                           {unitCost(s.unit_cost)} cada {s.unit}
                         </strong>
+                        {" · "}
+                        <span className={priceAge > 30 ? "text-warn" : undefined}>preço de {formatDate(priceDay)}</span>
                       </p>
                     </div>
                     <p className="text-sm">
                       Estoque: <span className="num">{formatNumber(s.stock, 2)}</span> {s.unit}
                     </p>
                     <div className="flex items-start gap-1">
+                      {s.purchase_url && (
+                        <a
+                          href={s.purchase_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-8 items-center rounded-md border border-line bg-white px-3 text-xs font-medium hover:bg-stone-50"
+                        >
+                          Ver na loja ↗
+                        </a>
+                      )}
                       <LinkButton href={`/insumos/${s.id}`} className="min-h-8 px-3 text-xs">
                         Editar
                       </LinkButton>
