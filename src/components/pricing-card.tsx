@@ -64,8 +64,8 @@ export function PricingCard({ p }: { p: MarketplacePricing }) {
         </Alert>
       ) : p.suggested ? (
         <>
-          <p className="text-xs uppercase tracking-wide text-muted">Preço sugerido</p>
-          <p className="text-4xl font-semibold tracking-tight">{formatBRL(p.suggested.price)}</p>
+          <p className="text-[13px] font-medium text-muted">Preço sugerido</p>
+          <p className="num text-[40px] font-bold leading-tight tracking-[-0.02em]">{formatBRL(p.suggested.price)}</p>
           <p className="mt-1 text-sm">
             Lucro <strong className="num">{formatBRL(p.suggested.profit)}</strong> · margem real{" "}
             <strong className="num">{formatPct(p.suggested.marginPct)}</strong>
@@ -86,7 +86,7 @@ export function PricingCard({ p }: { p: MarketplacePricing }) {
       )}
 
       {p.listed && (
-        <div className="mt-4 rounded-md border border-line p-3">
+        <div className="mt-4 rounded-xl bg-fill/60 p-3">
           <p className="text-sm font-medium">
             Preço anunciado: <span className="num">{formatBRL(p.listed.price)}</span>
           </p>

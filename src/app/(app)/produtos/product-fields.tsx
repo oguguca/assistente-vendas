@@ -56,7 +56,7 @@ export function ProductFields({ p, isKit }: { p?: Product; isKit: boolean }) {
         </>
       )}
 
-      <label className="flex items-start gap-2 rounded-md border border-line bg-stone-50 p-3 text-sm">
+      <label className="flex items-start gap-3 rounded-xl bg-fill/60 p-3 text-sm">
         <input type="checkbox" name="original_art" defaultChecked={p?.original_art ?? true} className="mt-0.5 h-4 w-4" />
         <span>
           <strong>Arte própria ou genérica.</strong> Sem marcas, personagens, artistas ou times sem licença (os marketplaces removem o
@@ -64,7 +64,7 @@ export function ProductFields({ p, isKit }: { p?: Product; isKit: boolean }) {
         </span>
       </label>
 
-      <details className="rounded-md border border-line p-3 text-sm">
+      <details className="rounded-xl p-3 text-sm ring-1 ring-line">
         <summary className="cursor-pointer font-medium">Opções avançadas (Mercado Livre, frete e categorias)</summary>
         <div className="mt-4 space-y-4">
           <p className="text-xs text-muted">Só precisa preencher se for vender no Mercado Livre com frete grátis ou usar a API.</p>

@@ -109,7 +109,7 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
         <p className="text-sm">
           Sem API? Baixe o relatório financeiro/extrato na central do marketplace e importe em{" "}
           <Link href="/pedidos/importar" className="underline">
-            Pedidos → Importar planilha
+            Pedidos, em Importar planilha
           </Link>
           .
         </p>

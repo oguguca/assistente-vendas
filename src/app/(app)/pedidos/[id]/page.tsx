@@ -39,7 +39,7 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
         subtitle={`${MARKETPLACE_LABEL[o.marketplace]} · ${formatDateTime(o.order_date)} · origem: ${o.source === "api" ? "API" : o.source === "import" ? "planilha" : "manual"}`}
         actions={
           <>
-            <LinkButton href="/pedidos">← Voltar</LinkButton>
+            <LinkButton href="/pedidos">Voltar</LinkButton>
             <StatusSelect orderId={o.id} status={o.status as OrderStatus} />
           </>
         }
@@ -146,7 +146,7 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
           </div>
         </div>
         {o.fee_flagged && (
-          <p className="mt-4 rounded-md border border-red-400 bg-red-50 p-3 text-sm text-red-900">
+          <p className="mt-4 rounded-md bg-bad-tint px-4 py-3 text-sm text-ink rounded-xl">
             Diferença de <strong>{formatBRL(o.fee_diff)}</strong> entre a taxa prevista e a cobrada.{" "}
             <Link href="/conciliacao" className="underline">
               Ver conciliação

@@ -29,7 +29,7 @@ export function DeleteButton({
         type="button"
         variant={small ? "ghost" : "danger"}
         disabled={pending}
-        className={cx(small && "min-h-8 px-2 text-xs text-bad hover:bg-red-50")}
+        className={cx(small && "min-h-8 px-2 text-xs text-bad hover:bg-bad-tint")}
         onClick={() => {
           if (!confirm(confirmText)) return;
           setError(null);

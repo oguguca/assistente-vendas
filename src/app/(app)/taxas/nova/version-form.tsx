@@ -143,7 +143,7 @@ export function VersionForm({
         </p>
         <div className="space-y-3">
           {rows.map((r, i) => (
-            <fieldset key={i} className="grid grid-cols-2 gap-2 rounded-md border border-line p-3 sm:grid-cols-4 lg:grid-cols-8">
+            <fieldset key={i} className="grid grid-cols-2 gap-2 rounded-xl p-3 ring-1 ring-line sm:grid-cols-4 lg:grid-cols-8">
               <legend className="px-1 text-xs font-semibold text-muted">Faixa {i + 1}</legend>
               <Field label="Nome" className="col-span-2">
                 <Input value={r.label} onChange={(e) => update(i, "label", e.target.value)} />

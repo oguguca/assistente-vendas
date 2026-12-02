@@ -28,7 +28,7 @@ export function SupplyFields({ s }: { s?: Supply }) {
         </Field>
       </div>
 
-      <fieldset className="rounded-md border border-line p-3">
+      <fieldset className="rounded-xl p-3 ring-1 ring-line">
         <legend className="px-1 text-sm font-medium">Última compra</legend>
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Paguei (R$)">

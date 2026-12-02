@@ -50,7 +50,7 @@ export default async function PedidosPage({
         subtitle="Mude o status conforme o pedido anda: A produzir → Produzido → Enviado → Entregue. O estoque é atualizado sozinho."
         actions={
           <>
-            <LinkButton href="/pedidos/novo">+ Lançar pedido</LinkButton>
+            <LinkButton href="/pedidos/novo">Lançar pedido</LinkButton>
             <LinkButton href="/pedidos/importar" variant="primary">
               Importar planilha
             </LinkButton>
@@ -112,7 +112,7 @@ export default async function PedidosPage({
             </thead>
             <tbody>
               {orders.map((o) => (
-                <tr key={o.id} className={o.fee_flagged && !o.fee_reviewed ? "bg-red-50" : undefined}>
+                <tr key={o.id} className={o.fee_flagged && !o.fee_reviewed ? "bg-bad-tint" : undefined}>
                   <td className="whitespace-nowrap text-xs">{formatDateTime(o.order_date)}</td>
                   <td>
                     <Link href={`/pedidos/${o.id}`} className="font-medium hover:underline">

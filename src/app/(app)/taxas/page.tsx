@@ -107,7 +107,7 @@ function TableCard({ table, history, today, maxDays }: { table: FeeTable; histor
           <summary className="cursor-pointer text-muted">Histórico ({history.length} outras versões)</summary>
           <div className="mt-3 space-y-4">
             {history.map((h) => (
-              <div key={h.id} className="rounded-md border border-line p-3">
+              <div key={h.id} className="rounded-xl bg-fill/60 p-3">
                 <p className="mb-2 font-medium">
                   Versão {h.version} — vigente desde {formatDate(h.valid_from)}
                   {h.valid_from > today && <Badge tone="info">futura</Badge>}

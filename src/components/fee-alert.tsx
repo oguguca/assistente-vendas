@@ -14,8 +14,8 @@ export function StaleFeesAlert({ stale, maxDays }: { stale: StaleInfo[]; maxDays
   if (stale.length === 0) return null;
   const marketplaces = [...new Set(stale.map((s) => s.table.marketplace))];
   return (
-    <div role="alert" className="rounded-md border-2 border-bad bg-red-50 p-4 text-sm text-red-900">
-      <p className="text-base font-semibold">Confira as taxas</p>
+    <div role="alert" className="rounded-xl bg-bad-tint p-4 text-sm text-ink">
+      <p className="text-base font-semibold text-bad">Confira as taxas</p>
       <p className="mt-1">
         Estas tabelas não são conferidas há mais de {maxDays} dias. O lucro pode estar sendo calculado com taxa desatualizada.
       </p>
@@ -40,7 +40,7 @@ export function StaleFeesAlert({ stale, maxDays }: { stale: StaleInfo[]; maxDays
         )}
       </ul>
       <Link href="/taxas" className="mt-3 inline-block font-medium underline">
-        Ir para as tabelas de taxas →
+        Abrir as tabelas de taxas
       </Link>
     </div>
   );

@@ -60,7 +60,7 @@ export default async function ConfiguracoesPage() {
             </Field>
           </div>
 
-          <details className="rounded-md border border-line p-3 text-sm">
+          <details className="rounded-xl p-3 text-sm ring-1 ring-line">
             <summary className="cursor-pointer font-medium">Mais opções (proteções, alertas e marketplaces)</summary>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <Field label="Margem de segurança (%)" hint="Folga extra caso as taxas mudem. Recomendado: 2">
@@ -112,7 +112,7 @@ export default async function ConfiguracoesPage() {
         <p className="mb-3 text-sm text-muted">Contas que você paga todo mês para a loja funcionar (internet, energia, aplicativos...).</p>
         <ul className="space-y-2">
           {fixedCosts.map((c) => (
-            <li key={c.id} className="flex flex-wrap items-start gap-2 rounded-md border border-line p-2">
+            <li key={c.id} className="flex flex-wrap items-start gap-2 border-b border-line/60 pb-3 last:border-0 last:pb-0">
               <ActionForm action={updateFixedCost.bind(null, c.id)} submitLabel="Salvar" inline className="flex-1">
                 <Field label="Nome" className="min-w-48 flex-1">
                   <Input name="name" defaultValue={c.name} required />
@@ -128,8 +128,8 @@ export default async function ConfiguracoesPage() {
             </li>
           ))}
         </ul>
-        <div className="mt-4 rounded-md bg-stone-50 p-3">
-          <p className="mb-2 text-sm font-medium">+ Adicionar custo fixo</p>
+        <div className="mt-4 rounded-md bg-fill p-3">
+          <p className="mb-2 text-sm font-medium">Adicionar custo fixo</p>
           <ActionForm action={addFixedCost} submitLabel="Adicionar">
             <div className="grid gap-3 sm:grid-cols-[1fr_160px]">
               <Field label="Nome">

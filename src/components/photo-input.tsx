@@ -68,8 +68,8 @@ export function PhotoInput({ current, label = "Foto (opcional)" }: { current?: s
           }}
           onClick={() => inputRef.current?.click()}
           className={cx(
-            "flex h-28 w-28 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-md border-2 border-dashed bg-stone-50 text-center text-xs text-muted outline-none focus:border-cyan",
-            over ? "border-cyan bg-cyan-50" : "border-line",
+            "flex h-28 w-28 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-dashed bg-fill text-center text-xs text-muted outline-none focus:border-cyan",
+            over ? "border-cyan bg-info-tint" : "border-line",
           )}
         >
           {preview ? (
@@ -81,7 +81,7 @@ export function PhotoInput({ current, label = "Foto (opcional)" }: { current?: s
         </div>
         <div className="max-w-sm space-y-1 text-xs text-muted">
           <p>
-            <strong className="text-ink">Colar:</strong> na página da loja, clique com o botão direito na foto → “Copiar imagem”. Depois
+            <strong className="text-ink">Colar:</strong> na página da loja, clique com o botão direito na foto e escolha “Copiar imagem”. Depois
             clique no quadrado e aperte <kbd>Ctrl</kbd>+<kbd>V</kbd>.
           </p>
           <p>Ou arraste a imagem para o quadrado, ou clique nele para escolher um arquivo.</p>

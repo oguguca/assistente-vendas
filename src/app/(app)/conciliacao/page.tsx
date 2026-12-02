@@ -104,7 +104,7 @@ export default async function ConciliacaoPage() {
             </thead>
             <tbody>
               {flagged.map((o) => (
-                <tr key={o.id} className="bg-red-50">
+                <tr key={o.id} className="bg-bad-tint">
                   <td>
                     <Link href={`/pedidos/${o.id}`} className="font-medium hover:underline">
                       {o.external_id}
@@ -138,7 +138,7 @@ export default async function ConciliacaoPage() {
 
       <p className="text-sm">
         <Link href="/relatorios" className="underline">
-          Relatório mensal: lucro previsto × lucro real →
+          Ver lucro previsto × lucro real do mês
         </Link>
       </p>
     </div>

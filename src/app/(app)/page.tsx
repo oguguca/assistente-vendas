@@ -15,9 +15,9 @@ const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "jul
 
 function Stat({ label, value, note, tone }: { label: string; value: string; note?: string; tone?: "bad" | "ok" }) {
   return (
-    <div className="rounded-lg border border-line bg-white p-4 shadow-sm">
-      <p className="text-xs font-medium uppercase tracking-wide text-muted">{label}</p>
-      <p className={`mt-1 text-3xl font-semibold tracking-tight ${tone === "bad" ? "text-bad" : ""}`}>{value}</p>
+    <div className="rounded-xl bg-surface p-4">
+      <p className="text-[13px] font-medium text-muted">{label}</p>
+      <p className={`num mt-1 text-[22px] font-bold leading-tight tracking-[-0.02em] sm:text-[28px] ${tone === "bad" ? "text-bad" : ""}`}>{value}</p>
       {note && <p className="mt-1 text-xs text-muted">{note}</p>}
     </div>
   );
@@ -115,7 +115,7 @@ export default async function DashboardPage() {
         )}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <Stat label="Faturamento do mês" value={formatBRL(revenue)} note={`${orders} pedido(s)`} />
         <Stat label="Lucro real do mês" value={formatBRL(profit)} tone={profit < 0 ? "bad" : undefined} note="taxas cobradas quando já informadas" />
         <Stat label="Margem real" value={revenue > 0 ? formatPct((profit / revenue) * 100) : "—"} note={`meta ${formatPct(settings.desired_margin_pct)}`} />
@@ -139,7 +139,7 @@ export default async function DashboardPage() {
                         {formatBRL(r.faturamento)} · lucro <span className={r.lucro < 0 ? "text-bad" : ""}>{formatBRL(r.lucro)}</span>
                       </span>
                     </div>
-                    <div className="mt-1 h-2 rounded-full bg-stone-100" aria-hidden>
+                    <div className="mt-1 h-2 rounded-full bg-fill" aria-hidden>
                       <div className="h-2 rounded-full bg-[#257de0]" style={{ width: `${(r.faturamento / maxRevenue) * 100}%` }} />
                     </div>
                     <p className="mt-0.5 text-xs text-muted">

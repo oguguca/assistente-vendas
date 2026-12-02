@@ -17,7 +17,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="lg:flex">
       <Nav name={user.name} isAdmin={user.role === "admin"} expiresAt={user.expiresAt} signOut={signOut} />
-      <main className="min-w-0 flex-1 px-4 py-6 lg:px-8">{children}</main>
+      <main className="min-w-0 flex-1 px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-4 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8">{children}</main>
     </div>
   );
 }

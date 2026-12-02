@@ -25,7 +25,7 @@ export function GenerateToken() {
         <Alert tone="ok" title={`Token de ${state.name}`}>
           <p>Copie agora: por segurança ele não será mostrado de novo.</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <code className="break-all rounded bg-white px-2 py-1 font-mono text-sm text-ink">{state.token}</code>
+            <code className="break-all rounded bg-surface px-2 py-1 font-mono text-sm text-ink">{state.token}</code>
             <Button
               type="button"
               variant="secondary"

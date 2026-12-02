@@ -29,7 +29,7 @@ export default async function InsumosPage() {
         subtitle="Tudo o que você compra para fazer e embalar os produtos. O custo de cada um entra no preço."
         actions={
           <LinkButton href="/insumos/novo" variant="primary">
-            + Adicionar insumo
+            Adicionar insumo
           </LinkButton>
         }
       />
@@ -47,7 +47,7 @@ export default async function InsumosPage() {
                 const priceAge = daysBetween(priceDay, today);
                 return (
                   <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-md bg-stone-100">
+                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-md bg-fill">
                       {s.photo_url ? (
                         <Image src={s.photo_url} alt="" fill sizes="48px" unoptimized className="object-cover" />
                       ) : (
@@ -77,7 +77,7 @@ export default async function InsumosPage() {
                           href={s.purchase_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-8 items-center rounded-md border border-line bg-white px-3 text-xs font-medium hover:bg-stone-50"
+                          className="inline-flex min-h-8 items-center rounded-full bg-fill px-3 text-xs font-medium text-accent hover:bg-fill-strong"
                         >
                           Ver na loja ↗
                         </a>

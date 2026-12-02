@@ -35,7 +35,7 @@ export default async function ProdutoPage({
         subtitle={`Custo de cada unidade: ${formatBRL(cost.total)}`}
         actions={
           <>
-            <LinkButton href="/produtos">← Voltar</LinkButton>
+            <LinkButton href="/produtos">Voltar</LinkButton>
             <form action={duplicateProduct.bind(null, id)}>
               <Button type="submit" variant="secondary">
                 Duplicar

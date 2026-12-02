@@ -1,15 +1,15 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Alert, Button, Card, cx, Field, Input, Select, Textarea } from "@/components/ui";
+import { Alert, Button, Card, cx, Field, Input, Segmented, Select, Textarea } from "@/components/ui";
 import { MARKETPLACE_LABEL, MARKETPLACES, type Marketplace } from "@/lib/types";
 import { analyzeAction, chatAction, ideasAction, listingAction, type AiResult, type Idea, type Listing } from "./actions";
 
 type Tab = "ideias" | "analise" | "anuncio" | "chat";
-const TABS: [Tab, string][] = [
-  ["ideias", "Ideias de produtos"],
-  ["analise", "Analisar produto"],
-  ["anuncio", "Criar anúncio"],
+const TABS: (readonly [Tab, string])[] = [
+  ["ideias", "Ideias"],
+  ["analise", "Analisar"],
+  ["anuncio", "Anúncio"],
   ["chat", "Conversar"],
 ];
 
@@ -58,19 +58,7 @@ export function Assistant({ products }: { products: { id: string; name: string }
 
   return (
     <div className="space-y-4">
-      <div role="tablist" className="flex flex-wrap gap-1 border-b border-line">
-        {TABS.map(([k, label]) => (
-          <button
-            key={k}
-            role="tab"
-            aria-selected={tab === k}
-            onClick={() => setTab(k)}
-            className={cx("px-3 py-2 text-sm font-medium", tab === k ? "border-b-2 border-ink" : "text-muted hover:text-ink")}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Segmented label="Funções do assistente" options={TABS} value={tab} onChange={setTab} className="max-w-xl" />
 
       {tab === "ideias" && (
         <Card>
@@ -96,7 +84,7 @@ export function Assistant({ products }: { products: { id: string; name: string }
             {ideas?.ok && (
               <ul className="grid gap-3 sm:grid-cols-2">
                 {ideas.data.map((i) => (
-                  <li key={i.nome} className="rounded-md border border-line p-3 text-sm">
+                  <li key={i.nome} className="rounded-xl bg-fill/60 p-3 text-sm">
                     <p className="font-semibold">{i.nome}</p>
                     <p className="mt-1">
                       <span className="text-muted">Público:</span> {i.publico}
@@ -154,7 +142,7 @@ export function Assistant({ products }: { products: { id: string; name: string }
           <p className="mt-2 text-xs text-muted">A análise usa os custos cadastrados e os preços calculados pelo motor de taxas do sistema.</p>
           <div className="mt-4 space-y-3">
             <Warnings r={analysis} />
-            {analysis?.ok && <div className="whitespace-pre-wrap rounded-md bg-stone-50 p-3 text-sm">{analysis.data}</div>}
+            {analysis?.ok && <div className="whitespace-pre-wrap rounded-md bg-fill p-3 text-sm">{analysis.data}</div>}
           </div>
         </Card>
       )}
@@ -201,20 +189,20 @@ export function Assistant({ products }: { products: { id: string; name: string }
                   <p className="flex items-center gap-2 font-medium">
                     Título ({listing.data.titulo.length} caracteres) <Copy text={listing.data.titulo} />
                   </p>
-                  <p className="rounded-md bg-stone-50 p-2">{listing.data.titulo}</p>
+                  <p className="rounded-md bg-fill p-2">{listing.data.titulo}</p>
                   {listing.data.titulo_cortado && <p className="text-xs text-warn">O título passou do limite e foi encurtado.</p>}
                 </div>
                 <div>
                   <p className="flex items-center gap-2 font-medium">
                     Descrição ({listing.data.descricao.length} caracteres) <Copy text={listing.data.descricao} />
                   </p>
-                  <p className="whitespace-pre-wrap rounded-md bg-stone-50 p-2">{listing.data.descricao}</p>
+                  <p className="whitespace-pre-wrap rounded-md bg-fill p-2">{listing.data.descricao}</p>
                 </div>
                 <div>
                   <p className="flex items-center gap-2 font-medium">
                     Palavras-chave <Copy text={listing.data.palavras_chave.join(", ")} />
                   </p>
-                  <p className="rounded-md bg-stone-50 p-2">{listing.data.palavras_chave.join(", ")}</p>
+                  <p className="rounded-md bg-fill p-2">{listing.data.palavras_chave.join(", ")}</p>
                 </div>
               </div>
             )}
@@ -235,7 +223,7 @@ export function Assistant({ products }: { products: { id: string; name: string }
                 key={i}
                 className={cx(
                   "whitespace-pre-wrap rounded-md p-3 text-sm",
-                  m.role === "user" ? "ml-auto max-w-[85%] bg-ink text-white" : "mr-auto max-w-[90%] bg-stone-100",
+                  m.role === "user" ? "ml-auto max-w-[85%] bg-accent text-white" : "mr-auto max-w-[90%] bg-fill",
                 )}
               >
                 {m.content}

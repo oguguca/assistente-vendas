@@ -30,13 +30,13 @@ export default async function InsumoPage({ params }: { params: Promise<{ id: str
         subtitle={`Custo atual: R$ ${formatNumber(s.unit_cost, 4)} por ${s.unit}`}
         actions={
           <>
-            <LinkButton href="/insumos">← Voltar</LinkButton>
+            <LinkButton href="/insumos">Voltar</LinkButton>
             {s.purchase_url && (
               <a
                 href={s.purchase_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-10 items-center rounded-md border border-line bg-white px-4 text-sm font-medium hover:bg-stone-50"
+                className="inline-flex min-h-9 items-center rounded-full bg-fill px-4 text-[15px] font-medium text-accent hover:bg-fill-strong"
               >
                 Ver preço na loja ↗
               </a>

@@ -47,7 +47,7 @@ export function PriceBar({ evaluation }: { evaluation: Evaluation }) {
           </div>
         ))}
       </div>
-      <figcaption className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-stone-700">
+      <figcaption className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink">
         {parts.map((p) => (
           <span key={p.key} className="inline-flex items-center gap-1">
             <span className="h-2.5 w-2.5 rounded-sm" style={{ background: p.color }} aria-hidden />

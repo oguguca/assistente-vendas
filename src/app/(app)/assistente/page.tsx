@@ -33,10 +33,10 @@ export default async function AssistentePage() {
       <Card title="O que a gráfica fabrica (usado nas ideias)">
         <ul className="flex flex-wrap gap-2">
           {crafts.map((c) => (
-            <li key={c.id} className="flex items-center gap-1 rounded-full border border-line bg-white py-1 pl-3 pr-1 text-sm">
+            <li key={c.id} className="flex items-center gap-1 rounded-full bg-fill py-1 pl-3 pr-1 text-sm">
               {c.name}
               <form action={removeCraft.bind(null, c.id)}>
-                <button type="submit" aria-label={`Remover ${c.name}`} className="rounded-full px-2 text-muted hover:bg-stone-100 hover:text-bad">
+                <button type="submit" aria-label={`Remover ${c.name}`} className="rounded-full px-2 text-muted hover:bg-fill hover:text-bad">
                   ×
                 </button>
               </form>
