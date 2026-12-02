@@ -79,7 +79,7 @@ Todas ficam **só no servidor**: em `.env.local` no seu computador e nas *Enviro
 | `SHOPEE_PARTNER_ID`, `SHOPEE_PARTNER_KEY`, `SHOPEE_API_HOST` | App da Shopee Open Platform. Host de produção: `https://partner.shopeemobile.com`. |
 | `TIKTOK_APP_KEY`, `TIKTOK_APP_SECRET`, `TIKTOK_SERVICE_ID` | App do TikTok Shop Partner Center. |
 | `AI_PROVIDER` | `gemini` ou `groq` (opcional; sem ela, usa a chave que existir). |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Google Gemini. Modelo padrão: `gemini-2.5-flash`. |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Google Gemini. Modelo padrão: `gemini-3.5-flash-lite` (se estiver indisponível, o sistema tenta outros automaticamente). |
 | `GROQ_API_KEY`, `GROQ_MODEL` | Groq. Modelo padrão: `llama-3.3-70b-versatile`. |
 
 ## 4. Acesso: administrador e tokens

@@ -20,9 +20,17 @@ export function aiProvider(): Provider | null {
   return null;
 }
 
+/** Modelo configurado + reservas (o Google aposenta modelos antigos com frequência). */
+function geminiModels(): string[] {
+  const list = [process.env.GEMINI_MODEL, "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest"].filter(
+    (m): m is string => Boolean(m),
+  );
+  return [...new Set(list)];
+}
+
 export function aiLabel(): string {
   const p = aiProvider();
-  if (p === "gemini") return `Google Gemini (${process.env.GEMINI_MODEL || "gemini-2.5-flash"})`;
+  if (p === "gemini") return `Google Gemini (${geminiModels()[0]})`;
   if (p === "groq") return `Groq (${process.env.GROQ_MODEL || "llama-3.3-70b-versatile"})`;
   return "não configurado";
 }
@@ -33,25 +41,33 @@ export async function generate(opts: { system: string; messages: ChatMessage[]; 
   const temperature = opts.temperature ?? 0.7;
 
   if (provider === "gemini") {
-    const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: opts.system }] },
-        contents: opts.messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
-        generationConfig: { temperature, ...(opts.json ? { responseMimeType: "application/json" } : {}) },
-      }),
-      signal: AbortSignal.timeout(60_000),
-    });
-    const body = (await res.json().catch(() => null)) as {
-      candidates?: { content?: { parts?: { text?: string }[] } }[];
-      error?: { message?: string };
-    } | null;
-    if (!res.ok) throw new Error(`Gemini: ${body?.error?.message ?? res.statusText}`);
-    const text = body?.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
-    if (!text) throw new Error("A IA não devolveu resposta. Tente de novo.");
-    return text;
+    // Tenta o modelo configurado e, se estiver indisponível ou sobrecarregado, os reservas.
+    let lastError = "";
+    for (const model of geminiModels()) {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: opts.system }] },
+          contents: opts.messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+          generationConfig: { temperature, ...(opts.json ? { responseMimeType: "application/json" } : {}) },
+        }),
+        signal: AbortSignal.timeout(60_000),
+      });
+      const body = (await res.json().catch(() => null)) as {
+        candidates?: { content?: { parts?: { text?: string }[] } }[];
+        error?: { message?: string };
+      } | null;
+      if (!res.ok) {
+        lastError = body?.error?.message ?? res.statusText;
+        if ([404, 429, 500, 503].includes(res.status)) continue;
+        throw new Error(`Gemini: ${lastError}`);
+      }
+      const text = body?.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+      if (!text) throw new Error("A IA não devolveu resposta. Tente de novo.");
+      return text;
+    }
+    throw new Error(`Gemini indisponível no momento (${lastError}). Tente de novo em alguns minutos.`);
   }
 
   const model = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
