@@ -4,17 +4,17 @@ import type { NormalizedOrder } from "../orders/types";
 import { upsertOrders } from "../orders/upsert";
 import type { Marketplace } from "../types";
 import { mlFetchOrders } from "./mercadolivre";
+import { shopeeFetchOrders } from "./shopee";
+import { tiktokFetchOrders } from "./tiktok";
 import { getIntegration, setIntegrationError, setSyncResult } from "./store";
 
 type Fetcher = (since: Date) => Promise<NormalizedOrder[]>;
 
-const FETCHERS: Partial<Record<Marketplace, Fetcher>> = {
+const FETCHERS: Record<Marketplace, Fetcher> = {
   mercadolivre: mlFetchOrders,
+  shopee: shopeeFetchOrders,
+  tiktok: tiktokFetchOrders,
 };
-
-export function registerFetcher(m: Marketplace, f: Fetcher) {
-  FETCHERS[m] = f;
-}
 
 export interface SyncResult {
   marketplace: Marketplace;
