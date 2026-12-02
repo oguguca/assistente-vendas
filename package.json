@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "node scripts/migrate.mjs",
     "db:check": "node scripts/check-db.mjs",
-    "criar-usuario": "node scripts/create-user.mjs"
+    "criar-usuario": "node scripts/create-user.mjs",
+    "test:db": "node scripts/test-db.mjs"
   },
   "dependencies": {
     "exceljs": "^4.4.0",
