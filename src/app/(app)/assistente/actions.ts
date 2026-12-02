@@ -34,28 +34,43 @@ export interface Idea {
   faixa_preco: string;
   insumos: string;
   dificuldade: string;
+  onde_vender: string;
+  envio: string;
   por_que: string;
 }
+
+/** Ideias que não são produto de marketplace (serviço, local, sob visita). */
+const NOT_A_PRODUCT = /servi[cç]o|instala[cç][aã]o|consultoria|aplica[cç][aã]o no local|entrega local|retirada|or[cç]amento|atendimento|evento presencial|fachada|plotagem de ve[ií]culo|envelopamento/i;
+
+const IDEA_RULES = `REGRAS PARA AS IDEIAS (todas obrigatórias):
+- Só PRODUTOS FÍSICOS prontos para anunciar e vender online na Shopee, no TikTok Shop e/ou no Mercado Livre.
+- Só o que a gráfica consegue fabricar com os processos listados (pode combinar processos).
+- Precisa caber no envio dos marketplaces: leve, embalável em envelope de segurança, tubo ou caixa, sem risco de quebrar.
+- Precisa poder ser produzido em série (mesmo modelo para muitos compradores). Personalização simples (nome, frase) é permitida se for feita aqui e enviada pronta.
+- NÃO sugira serviços (instalação, aplicação no local, design sob encomenda, orçamento, atendimento presencial), nada que dependa de retirada ou entrega local, nem itens de categorias proibidas ou restritas nos marketplaces.
+- NÃO use marcas, logos, personagens, artistas, bandas, times, filmes, jogos ou anime. Só arte própria ou genérica.`;
 
 export async function ideasAction(theme: string): Promise<AiResult<Idea[]>> {
   return run(async () => {
     const crafts = await loadCrafts();
     const text = await generate({
-      system: BASE_RULES,
+      system: `${BASE_RULES}\n\n${IDEA_RULES}`,
       json: true,
       temperature: 0.9,
       messages: [
         {
           role: "user",
-          content: `A gráfica fabrica: ${crafts.map((c) => c.name).join("; ")}.
+          content: `Processos que a gráfica faz: ${crafts.map((c) => c.name).join("; ")}.
 ${theme ? `Tema ou público de interesse: ${theme.slice(0, 300)}.` : ""}
-Sugira 6 ideias de produtos para vender nos marketplaces, só com arte própria ou genérica.
-Responda APENAS com JSON no formato {"ideias":[{"nome":"","publico":"","faixa_preco":"estimativa em R$, a conferir","insumos":"","dificuldade":"baixa|média|alta","por_que":""}]}.`,
+Sugira 6 ideias de produtos seguindo TODAS as regras.
+Responda APENAS com JSON no formato {"ideias":[{"nome":"","publico":"","faixa_preco":"estimativa em R$, a conferir","insumos":"quais processos e materiais da lista","dificuldade":"baixa|média|alta","onde_vender":"Shopee, TikTok Shop e/ou Mercado Livre, e por quê","envio":"como embalar e enviar","por_que":"por que vende bem online"}]}.`,
         },
       ],
     });
     const parsed = parseJson<{ ideias: Idea[] }>(text);
-    return { data: parsed.ideias ?? [], text };
+    // Segunda barreira: descarta o que for serviço ou venda local.
+    const ideas = (parsed.ideias ?? []).filter((i) => !NOT_A_PRODUCT.test(`${i.nome} ${i.por_que} ${i.envio ?? ""}`));
+    return { data: ideas, text };
   });
 }
 

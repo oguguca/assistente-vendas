@@ -88,6 +88,9 @@ export function Assistant({ products }: { products: { id: string; name: string }
               {pending ? "Pensando..." : "Sugerir ideias"}
             </Button>
           </form>
+          <p className="mt-2 text-xs text-muted">
+            Só produtos físicos que a gráfica faz, que podem ser anunciados na Shopee, TikTok Shop ou Mercado Livre e enviados pelo correio.
+          </p>
           <div className="mt-4 space-y-3">
             <Warnings r={ideas} />
             {ideas?.ok && (
@@ -107,6 +110,16 @@ export function Assistant({ products }: { products: { id: string; name: string }
                     <p>
                       <span className="text-muted">Dificuldade:</span> {i.dificuldade}
                     </p>
+                    {i.onde_vender && (
+                      <p>
+                        <span className="text-muted">Onde vender:</span> {i.onde_vender}
+                      </p>
+                    )}
+                    {i.envio && (
+                      <p>
+                        <span className="text-muted">Envio:</span> {i.envio}
+                      </p>
+                    )}
                     <p className="mt-1 text-muted">{i.por_que}</p>
                   </li>
                 ))}
