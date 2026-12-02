@@ -17,11 +17,15 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: "Assistente de Vendas",
   description: "Gestão de custos, taxas, preços e pedidos para marketplaces",
+  applicationName: "Vendas",
+  appleWebApp: { capable: true, title: "Vendas", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   themeColor: "#1c1917",
 };
 

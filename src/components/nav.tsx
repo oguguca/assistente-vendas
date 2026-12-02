@@ -117,7 +117,7 @@ export function Nav({
         </button>
       </header>
       {open && (
-        <nav id="menu-mobile" className="fixed inset-x-0 top-[57px] z-20 max-h-[calc(100vh-57px)] overflow-y-auto border-b border-line bg-paper p-4 shadow-lg lg:hidden">
+        <nav id="menu-mobile" className="fixed inset-x-0 top-[calc(57px+env(safe-area-inset-top))] z-20 max-h-[calc(100dvh-57px-env(safe-area-inset-top))] overflow-y-auto border-b border-line bg-paper p-4 shadow-lg lg:hidden">
           {links}
           {footer}
         </nav>

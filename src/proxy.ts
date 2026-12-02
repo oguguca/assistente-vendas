@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
 
-const PUBLIC_PATHS = ["/login", "/api/cron", "/api/integracoes/callback"];
+const PUBLIC_PATHS = ["/login", "/api/cron", "/api/integracoes/callback", "/manifest.webmanifest"];
 
 /** Checagem rápida do cookie de sessão. As páginas e ações conferem de novo no banco. */
 export async function proxy(request: NextRequest) {
