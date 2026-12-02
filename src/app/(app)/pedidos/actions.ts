@@ -17,7 +17,7 @@ const STATUSES: OrderStatus[] = ["a_produzir", "produzido", "enviado", "entregue
 export async function changeOrderStatus(orderId: string, status: OrderStatus) {
   if (!STATUSES.includes(status)) throw new Error("Status inválido");
   const user = await requireUser();
-  await sql("select set_order_status($1, $2, $3)", [orderId, status, user.email]);
+  await sql("select set_order_status($1, $2, $3)", [orderId, status, user.id]);
   revalidatePath("/", "layout");
 }
 
@@ -25,7 +25,7 @@ export async function produceStock(productId: string, _prev: ActionResult | null
   const user = await requireUser();
   return attempt(async () => {
     const qty = Math.trunc(num(f, "qty", "Quantidade", { min: 1 }));
-    await sql("select produce_stock($1, $2, $3)", [productId, qty, user.email]);
+    await sql("select produce_stock($1, $2, $3)", [productId, qty, user.id]);
     revalidatePath("/", "layout");
     return `${qty} unidade(s) produzida(s): insumos baixados e estoque somado.`;
   });
@@ -88,7 +88,7 @@ export async function confirmImport(form: FormData): Promise<ImportSummary> {
     const rows = await readSpreadsheet(file);
     const { orders, skipped } = rowsToOrders(marketplace, rows, headerRow, mapping);
     if (orders.length === 0) return { ok: false, error: "Nenhum pedido encontrado com esse mapeamento.", skipped };
-    const summary = await upsertOrders(orders, "import", user.email, { applyStock: form.get("applyStock") === "on" });
+    const summary = await upsertOrders(orders, "import", user.id, { applyStock: form.get("applyStock") === "on" });
     const flagged = await afterOrdersChanged(summary.orderIds);
     revalidatePath("/", "layout");
     return { ok: true, created: summary.created, updated: summary.updated, unmatchedSkus: summary.unmatchedSkus, skipped, flagged };
@@ -137,7 +137,7 @@ export async function createManualOrder(_prev: ActionResult | null, f: FormData)
       net_received: null,
       raw: null,
     };
-    const summary = await upsertOrders([order], "manual", user.email);
+    const summary = await upsertOrders([order], "manual", user.id);
     await afterOrdersChanged(summary.orderIds);
     id = summary.orderIds[0];
     revalidatePath("/", "layout");

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { formatDateTime } from "@/lib/format";
 import { cx } from "./ui";
 
 export const NAV_ITEMS = [
@@ -24,13 +25,24 @@ function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function Nav({ email, signOut }: { email: string; signOut: () => Promise<void> }) {
+export function Nav({
+  name,
+  isAdmin,
+  expiresAt,
+  signOut,
+}: {
+  name: string;
+  isAdmin: boolean;
+  expiresAt: string | null;
+  signOut: () => Promise<void>;
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const items = isAdmin ? [...NAV_ITEMS, { href: "/admin", label: "Admin" }] : NAV_ITEMS;
 
   const links = (
     <ul className="space-y-0.5">
-      {NAV_ITEMS.map((item) => (
+      {items.map((item) => (
         <li key={item.href}>
           <Link
             href={item.href}
@@ -50,7 +62,8 @@ export function Nav({ email, signOut }: { email: string; signOut: () => Promise<
 
   const footer = (
     <div className="mt-6 border-t border-line pt-4 text-xs text-muted">
-      <p className="truncate" title={email}>{email}</p>
+      <p className="truncate" title={name}>{name}</p>
+      {expiresAt && <p>Acesso válido até {formatDateTime(expiresAt)}</p>}
       <form action={signOut}>
         <button className="mt-2 underline hover:text-ink">Sair</button>
       </form>

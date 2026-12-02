@@ -1,10 +1,15 @@
 import { isAppConfigured, SetupNotice } from "@/components/setup-notice";
-import { LoginForm } from "./login-form";
+import { one } from "@/lib/db";
+import { CreateAdminForm, LoginForm } from "./login-form";
 
 export const metadata = { title: "Entrar — Assistente de Vendas" };
+export const dynamic = "force-dynamic";
 
-export default function LoginPage() {
+export default async function LoginPage() {
   if (!isAppConfigured()) return <SetupNotice />;
+  const row = await one<{ n: number }>("select count(*)::int as n from app_users");
+  const hasAdmin = (row?.n ?? 0) > 0;
+
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-sm">
@@ -16,7 +21,7 @@ export default function LoginPage() {
         </div>
         <h1 className="text-2xl font-semibold tracking-tight">Assistente de Vendas</h1>
         <p className="mb-6 mt-1 text-sm text-muted">Custos, taxas, preços e pedidos da loja.</p>
-        <LoginForm />
+        {hasAdmin ? <LoginForm /> : <CreateAdminForm />}
       </div>
     </main>
   );

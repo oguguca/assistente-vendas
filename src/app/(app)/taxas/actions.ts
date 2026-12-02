@@ -14,7 +14,7 @@ export async function markTableChecked(tableId: string, note?: string) {
     await c.query("insert into fee_table_checks (fee_table_id, checked_at, checked_by, note) values ($1, $2, $3, $4)", [
       tableId,
       today,
-      user.email,
+      user.id,
       note || "Conferida na página oficial, sem mudanças",
     ]);
   });
@@ -82,7 +82,7 @@ export async function createFeeVersion(input: NewVersionInput): Promise<{ ok: tr
       v.notes,
       JSON.stringify(v.params),
       JSON.stringify(tiers),
-      user.email,
+      user.id,
     ]);
   } catch (e) {
     return { ok: false, error: dbMessage(e) };
