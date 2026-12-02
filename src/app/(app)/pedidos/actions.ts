@@ -149,3 +149,39 @@ export async function saveOrderNotes(orderId: string, _prev: ActionResult | null
     return "Observação salva.";
   });
 }
+
+/** Corrige os valores de um pedido (data, comprador, taxas reais, frete, valor recebido) e refaz a conciliação. */
+export async function updateOrder(orderId: string, _prev: ActionResult | null, f: FormData): Promise<ActionResult> {
+  await requireUser();
+  return attempt(async () => {
+    const date = str(f, "order_date");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("Informe a data do pedido.");
+    const opt = (name: string, label: string) => (optStr(f, name) === null ? null : num(f, name, label, { min: 0 }));
+    await sql(
+      `update orders set order_date = $2, buyer_name = $3, fee_actual = $4, shipping_seller_actual = $5, net_received = $6
+        where id = $1`,
+      [
+        orderId,
+        new Date(`${date}T12:00:00-03:00`).toISOString(),
+        optStr(f, "buyer_name"),
+        opt("fee_actual", "Taxa cobrada"),
+        opt("shipping_seller_actual", "Frete pago"),
+        opt("net_received", "Valor recebido"),
+      ],
+    );
+    await afterOrdersChanged([orderId]);
+    revalidatePath("/", "layout");
+    return "Pedido atualizado e conciliação refeita.";
+  });
+}
+
+export async function deleteOrder(orderId: string): Promise<ActionResult> {
+  await requireUser();
+  try {
+    await sql("delete from orders where id = $1", [orderId]);
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Erro ao excluir" };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

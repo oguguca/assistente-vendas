@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
-import { Badge, Card, PageHeader, Table, Textarea } from "@/components/ui";
-import { formatBRL, formatDateTime } from "@/lib/format";
+import { DeleteButton } from "@/components/delete-button";
+import { Badge, Card, DecimalInput, Field, Input, LinkButton, PageHeader, Table, Textarea } from "@/components/ui";
+import { formatBRL, formatDateTime, todayISO } from "@/lib/format";
 import type { Order, OrderItem, OrderStatus } from "@/lib/orders/types";
 import { one, sql } from "@/lib/db";
 import { MARKETPLACE_LABEL } from "@/lib/types";
-import { saveOrderNotes } from "../actions";
+import { deleteOrder, saveOrderNotes, updateOrder } from "../actions";
 import { StatusSelect } from "../status-select";
 
 export const metadata = { title: "Pedido" };
@@ -36,7 +37,12 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
       <PageHeader
         title={`Pedido ${o.external_id}`}
         subtitle={`${MARKETPLACE_LABEL[o.marketplace]} · ${formatDateTime(o.order_date)} · origem: ${o.source === "api" ? "API" : o.source === "import" ? "planilha" : "manual"}`}
-        actions={<StatusSelect orderId={o.id} status={o.status as OrderStatus} />}
+        actions={
+          <>
+            <LinkButton href="/pedidos">← Voltar</LinkButton>
+            <StatusSelect orderId={o.id} status={o.status as OrderStatus} />
+          </>
+        }
       />
 
       <Card title="Itens">
@@ -155,11 +161,41 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
         )}
       </Card>
 
+      <Card title="Corrigir valores">
+        <ActionForm action={updateOrder.bind(null, o.id)}>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Data do pedido">
+              <Input type="date" name="order_date" defaultValue={todayISO(new Date(o.order_date))} required />
+            </Field>
+            <Field label="Comprador">
+              <Input name="buyer_name" defaultValue={o.buyer_name ?? ""} />
+            </Field>
+            <div />
+            <Field label="Taxa cobrada pelo marketplace (R$)" hint="Veja no detalhe financeiro do pedido.">
+              <DecimalInput name="fee_actual" defaultValue={o.fee_actual ?? ""} />
+            </Field>
+            <Field label="Frete que você pagou (R$)">
+              <DecimalInput name="shipping_seller_actual" defaultValue={o.shipping_seller_actual ?? ""} />
+            </Field>
+            <Field label="Valor que você recebeu (R$)">
+              <DecimalInput name="net_received" defaultValue={o.net_received ?? ""} />
+            </Field>
+          </div>
+        </ActionForm>
+      </Card>
+
       <Card title="Observações">
         <ActionForm action={saveOrderNotes.bind(null, o.id)}>
           <Textarea name="notes" defaultValue={o.notes ?? ""} />
         </ActionForm>
       </Card>
+
+      <DeleteButton
+        action={deleteOrder.bind(null, o.id)}
+        confirmText="Excluir este pedido? O estoque que já foi baixado não volta automaticamente."
+        label="Excluir pedido"
+        redirectTo="/pedidos"
+      />
     </div>
   );
 }

@@ -47,10 +47,10 @@ export default async function PedidosPage({
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
         title="Pedidos"
-        subtitle="A produzir → produzido → enviado → entregue. A baixa de estoque é feita ao mudar o status."
+        subtitle="Mude o status conforme o pedido anda: A produzir → Produzido → Enviado → Entregue. O estoque é atualizado sozinho."
         actions={
           <>
-            <LinkButton href="/pedidos/novo">Lançar pedido</LinkButton>
+            <LinkButton href="/pedidos/novo">+ Lançar pedido</LinkButton>
             <LinkButton href="/pedidos/importar" variant="primary">
               Importar planilha
             </LinkButton>

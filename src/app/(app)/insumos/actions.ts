@@ -61,14 +61,20 @@ export async function registerPurchase(id: string, _prev: ActionResult | null, f
   });
 }
 
-export async function deleteSupply(id: string) {
+export async function deleteSupply(id: string): Promise<ActionResult> {
   await requireUser();
   try {
+    const used = await sql<{ name: string }>(
+      "select distinct p.name from product_supplies ps join products p on p.id = ps.product_id where ps.supply_id = $1 order by p.name",
+      [id],
+    );
+    if (used.length) {
+      return { ok: false, error: `Este insumo está na ficha técnica de: ${used.map((u) => u.name).join(", ")}. Tire de lá primeiro.` };
+    }
     await sql("delete from supplies where id = $1", [id]);
   } catch (e) {
-    const code = (e as { code?: string }).code;
-    throw new Error(code === "23503" ? "Este insumo está em uma ficha técnica. Remova-o dos produtos antes de excluir." : dbMessage(e));
+    return { ok: false, error: dbMessage(e) };
   }
   revalidatePath("/", "layout");
-  redirect("/insumos");
+  return { ok: true };
 }

@@ -9,7 +9,7 @@ import { listIntegrations } from "@/lib/integrations/store";
 import { STATUS_LABEL, type OrderStatus } from "@/lib/orders/types";
 import { MARKETPLACE_LABEL, MARKETPLACES, type Marketplace } from "@/lib/types";
 
-export const metadata = { title: "Painel" };
+export const metadata = { title: "Início" };
 
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
@@ -73,7 +73,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <PageHeader title="Painel" subtitle={`Resumo de ${MONTHS[m - 1]} de ${y}.`} />
+      <PageHeader title="Início" subtitle={`Como está a loja em ${MONTHS[m - 1]} de ${y}. Os avisos abaixo mostram o que precisa de atenção.`} />
 
       <div className="space-y-3">
         <StaleFeesAlert stale={stale} maxDays={settings.fee_check_max_days} />

@@ -1,31 +1,53 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
+import { DeleteButton } from "@/components/delete-button";
 import { Alert, Button, Card, DecimalInput, Field, LinkButton, PageHeader } from "@/components/ui";
 import { computeCost } from "@/lib/costs";
 import { loadCatalog } from "@/lib/data";
 import { formatBRL } from "@/lib/format";
 import { produceStock } from "../../pedidos/actions";
-import { deleteProduct, updateProduct, uploadPhoto } from "../actions";
+import { deleteProduct, duplicateProduct, updateProduct, uploadPhoto } from "../actions";
 import { CompositionEditor } from "../composition-editor";
 import { ProductFields } from "../product-fields";
 
 export const metadata = { title: "Produto" };
 
-export default async function ProdutoPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ProdutoPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ copia?: string }>;
+}) {
   const { id } = await params;
+  const sp = await searchParams;
   const catalog = await loadCatalog();
   const p = catalog.products.find((x) => x.id === id);
   if (!p) notFound();
   const cost = computeCost(id, catalog);
+  const what = p.is_kit ? "kit" : "produto";
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
         title={p.name}
-        subtitle={`${p.is_kit ? "Kit" : "Produto"} · SKU ${p.sku} · custo unitário ${formatBRL(cost.total)}`}
-        actions={<LinkButton href={`/precos/${id}`} variant="primary">Ver preços</LinkButton>}
+        subtitle={`Custo de cada unidade: ${formatBRL(cost.total)}`}
+        actions={
+          <>
+            <LinkButton href="/produtos">← Voltar</LinkButton>
+            <form action={duplicateProduct.bind(null, id)}>
+              <Button type="submit" variant="secondary">
+                Duplicar
+              </Button>
+            </form>
+            <LinkButton href={`/precos/${id}`} variant="primary">
+              Ver preço de venda
+            </LinkButton>
+          </>
+        }
       />
+      {sp.copia && <Alert tone="ok">Cópia criada. Ajuste o nome, o código (SKU) e o que mudar.</Alert>}
       {!p.original_art && (
         <Alert tone="bad" title="Atenção com direitos de imagem">
           Produtos com marcas, logos, personagens, artistas, bandas ou times sem licença são removidos pelos marketplaces e podem
@@ -33,7 +55,13 @@ export default async function ProdutoPage({ params }: { params: Promise<{ id: st
         </Alert>
       )}
 
-      <Card title="Ficha técnica" className="scroll-mt-4">
+      <Card title={`1. Dados do ${what}`}>
+        <ActionForm action={updateProduct.bind(null, id)}>
+          <ProductFields p={p} isKit={p.is_kit} />
+        </ActionForm>
+      </Card>
+
+      <Card title={p.is_kit ? "2. O que vai no kit e a embalagem" : "2. Do que é feito e como é embalado"} className="scroll-mt-4">
         <div id="composicao" />
         <CompositionEditor
           productId={id}
@@ -65,23 +93,24 @@ export default async function ProdutoPage({ params }: { params: Promise<{ id: st
             <dd className="num">{formatBRL(cost.packaging)}</dd>
           </div>
           <div>
-            <dt className="text-muted">Total</dt>
+            <dt className="text-muted">Custo total</dt>
             <dd className="num font-semibold">{formatBRL(cost.total)}</dd>
           </div>
         </dl>
+        {cost.warnings.length > 0 && <p className="mt-2 text-xs text-warn">{cost.warnings.join(" ")}</p>}
       </Card>
 
       {!p.is_kit && (
-        <Card title={`Estoque pronto: ${p.stock} unidade(s)`}>
+        <Card title={`3. Produzi mais (estoque atual: ${p.stock})`}>
           <ActionForm action={produceStock.bind(null, id)} submitLabel="Registrar produção">
-            <Field label="Quantidade produzida" hint="Baixa os insumos da ficha técnica e soma ao estoque do produto.">
+            <Field label="Quantas unidades você fez?" hint="Os insumos saem do estoque e as unidades entram no estoque do produto.">
               <DecimalInput name="qty" defaultValue={1} required className="max-w-40" />
             </Field>
           </ActionForm>
         </Card>
       )}
 
-      <Card title="Foto">
+      <Card title={p.is_kit ? "3. Foto" : "4. Foto"}>
         <div className="flex flex-wrap items-start gap-4">
           <div className="relative h-32 w-32 overflow-hidden rounded-md bg-stone-100">
             {p.photo_url ? (
@@ -90,24 +119,19 @@ export default async function ProdutoPage({ params }: { params: Promise<{ id: st
               <span className="flex h-full items-center justify-center text-xs text-muted">sem foto</span>
             )}
           </div>
-          <ActionForm action={uploadPhoto.bind(null, id)} submitLabel="Enviar foto">
+          <ActionForm action={uploadPhoto.bind(null, id)} submitLabel={p.photo_url ? "Trocar foto" : "Enviar foto"}>
             <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required className="text-sm" />
-            <p className="mt-1 text-xs text-muted">JPG, PNG ou WEBP até 5 MB.</p>
+            <p className="mt-1 text-xs text-muted">JPG, PNG ou WEBP até 3 MB.</p>
           </ActionForm>
         </div>
       </Card>
 
-      <Card title="Dados do produto">
-        <ActionForm action={updateProduct.bind(null, id)}>
-          <ProductFields p={p} isKit={p.is_kit} />
-        </ActionForm>
-      </Card>
-
-      <form action={deleteProduct.bind(null, id)}>
-        <Button variant="danger" type="submit">
-          Excluir {p.is_kit ? "kit" : "produto"}
-        </Button>
-      </form>
+      <DeleteButton
+        action={deleteProduct.bind(null, id)}
+        confirmText={`Excluir "${p.name}"? Os pedidos antigos continuam salvos.`}
+        label={`Excluir ${what}`}
+        redirectTo="/produtos"
+      />
     </div>
   );
 }

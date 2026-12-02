@@ -132,8 +132,8 @@ export default async function TaxasPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <PageHeader
-        title="Tabelas de taxas"
-        subtitle="Cada mudança de taxa vira uma nova versão. O histórico fica guardado e cada pedido usa a versão vigente na data da venda."
+        title="Taxas dos marketplaces"
+        subtitle="Quanto cada marketplace cobra. Confira nos links oficiais a cada 30 dias. Se mudou, crie uma nova versão (a antiga fica no histórico)."
       />
       <StaleFeesAlert stale={stale} maxDays={settings.fee_check_max_days} />
       {current.length === 0 && <Alert tone="bad">Nenhuma tabela de taxas cadastrada. Rode as migrations do banco.</Alert>}

@@ -17,7 +17,7 @@ export default async function SimuladorPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <PageHeader title="Simulador" subtitle="Digite um preço e veja o lucro em cada marketplace, com as taxas do motor do sistema." />
+      <PageHeader title="Simular lucro" subtitle="Escolha o produto, digite um preço e veja quanto sobra em cada marketplace." />
       <Card>
         <form className="grid gap-4 sm:grid-cols-[1fr_200px_auto]" method="get">
           <Field label="Produto ou kit">

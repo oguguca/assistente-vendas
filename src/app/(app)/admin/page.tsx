@@ -29,7 +29,7 @@ export default async function AdminPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <PageHeader title="Admin" subtitle="Gere tokens para outras pessoas usarem o sistema. Cada token tem 2 horas para ser ativado e vale 30 dias." />
+      <PageHeader title="Acessos" subtitle="Gere um token para outra pessoa entrar no sistema. Ela tem 2 horas para usar o token, que depois vale 30 dias." />
 
       <Card title="Novo token de acesso">
         <GenerateToken />

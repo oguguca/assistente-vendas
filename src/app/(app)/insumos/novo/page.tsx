@@ -8,7 +8,7 @@ export const metadata = { title: "Novo insumo" };
 export default function NovoInsumoPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <PageHeader title="Novo insumo" />
+      <PageHeader title="Adicionar insumo" subtitle="Ex.: papel adesivo, tinta, envelope, etiqueta." />
       <Card>
         <ActionForm action={saveSupply.bind(null, null)}>
           <SupplyFields />

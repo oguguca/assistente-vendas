@@ -37,8 +37,8 @@ export default async function IntegracoesPage({ searchParams }: { searchParams: 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
-        title="Integrações"
-        subtitle="Com a API conectada, o sistema busca pedidos e as taxas realmente cobradas. Sem API, use a importação de planilha."
+        title="Conectar lojas"
+        subtitle="Conectando a loja, os pedidos e as taxas cobradas chegam sozinhos. Sem conectar, importe a planilha em Pedidos."
       />
       {sp.ok && <Alert tone="ok">{MARKETPLACE_LABEL[sp.ok as Marketplace] ?? "Integração"} conectado. Clique em sincronizar para buscar os pedidos.</Alert>}
       {sp.erro && <Alert tone="bad">{sp.erro}</Alert>}

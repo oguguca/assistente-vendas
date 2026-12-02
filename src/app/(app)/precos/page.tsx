@@ -17,9 +17,9 @@ export default async function PrecosPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
-        title="Precificação"
+        title="Preço de venda"
         subtitle={`Margem desejada ${formatPct(s.desired_margin_pct)} + margem de segurança ${formatPct(s.safety_margin_pct)}. Preços arredondados para ,${s.price_ending}.`}
-        actions={<LinkButton href="/simulador">Abrir simulador</LinkButton>}
+        actions={<LinkButton href="/simulador">Simular outro preço</LinkButton>}
       />
       <Alert tone="info">
         Preço = (custo + embalagem + custo fixo rateado + reserva + taxa fixa da faixa) ÷ (1 − comissão − taxas adicionais − imposto − margem − margem de segurança).

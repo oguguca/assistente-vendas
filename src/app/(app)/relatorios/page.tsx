@@ -52,7 +52,7 @@ export default async function RelatoriosPage({ searchParams }: { searchParams: P
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <PageHeader title="Relatório mensal" subtitle="Lucro previsto (taxas do sistema) × lucro real (taxas cobradas), por marketplace. Pedidos cancelados ficam de fora." />
+      <PageHeader title="Lucro do mês" subtitle="Quanto você previa lucrar × quanto lucrou de verdade, por marketplace. Pedidos cancelados ficam de fora." />
       <Card>
         <form method="get" className="flex flex-wrap items-end gap-3">
           <Field label="Mês">

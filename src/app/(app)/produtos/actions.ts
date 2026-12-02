@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { dbMessage, one, sql } from "@/lib/db";
+import { dbMessage, one, sql, tx } from "@/lib/db";
 import { attempt, bool, num, optStr, str, type ActionResult } from "@/lib/form";
 
 const LISTING_TYPES = ["gold_special", "gold_pro"];
@@ -130,13 +130,45 @@ export async function uploadPhoto(id: string, _prev: ActionResult | null, f: For
   });
 }
 
-export async function deleteProduct(id: string) {
+export async function deleteProduct(id: string): Promise<ActionResult> {
   await requireUser();
   try {
+    const kits = await sql<{ name: string }>(
+      "select p.name from kit_items k join products p on p.id = k.kit_id where k.product_id = $1 order by p.name",
+      [id],
+    );
+    if (kits.length) {
+      return { ok: false, error: `Este produto faz parte do kit: ${kits.map((k) => k.name).join(", ")}. Tire do kit primeiro ou desative o produto.` };
+    }
     await sql("delete from products where id = $1", [id]);
   } catch (e) {
-    throw friendly(e);
+    return { ok: false, error: friendly(e).message };
   }
   revalidatePath("/", "layout");
-  redirect("/produtos");
+  return { ok: true };
+}
+
+/** Cria uma cópia (com a ficha técnica) para cadastrar um produto parecido rápido. */
+export async function duplicateProduct(id: string) {
+  await requireUser();
+  const newId = await tx(async (c) => {
+    const { rows } = await c.query<{ sku: string; name: string }>("select sku, name from products where id = $1", [id]);
+    if (!rows[0]) throw new Error("Produto não encontrado.");
+    let sku = `${rows[0].sku}-COPIA`.slice(0, 55);
+    for (let n = 2; (await c.query("select 1 from products where sku = $1", [sku])).rows.length; n++) {
+      sku = `${rows[0].sku}-COPIA${n}`.slice(0, 60);
+    }
+    const cols = PRODUCT_COLUMNS.filter((col) => col !== "name" && col !== "sku" && col !== "stock" && col !== "is_example");
+    const { rows: ins } = await c.query<{ id: string }>(
+      `insert into products (name, sku, stock, is_example, is_kit, photo_url, ${cols.join(", ")})
+       select $2, $3, 0, false, is_kit, null, ${cols.join(", ")} from products where id = $1 returning id`,
+      [id, `${rows[0].name} (cópia)`, sku],
+    );
+    const nid = ins[0].id;
+    await c.query("insert into product_supplies (product_id, supply_id, role, qty) select $2, supply_id, role, qty from product_supplies where product_id = $1", [id, nid]);
+    await c.query("insert into kit_items (kit_id, product_id, qty) select $2, product_id, qty from kit_items where kit_id = $1", [id, nid]);
+    return nid;
+  });
+  revalidatePath("/", "layout");
+  redirect(`/produtos/${newId}?copia=1`);
 }

@@ -32,8 +32,8 @@ export default async function ConciliacaoPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
-        title="Conciliação de taxas"
-        subtitle={`Taxa prevista pelo sistema × taxa realmente cobrada. Alerta acima de ${formatBRL(settings.diff_alert_abs)} ou ${formatPct(settings.diff_alert_pct)}.`}
+        title="Taxas cobradas"
+        subtitle={`Confere se o marketplace cobrou o que o sistema previu. Avisa quando a diferença passa de ${formatBRL(settings.diff_alert_abs)} ou ${formatPct(settings.diff_alert_pct)}.`}
         actions={<RecalcButton />}
       />
 

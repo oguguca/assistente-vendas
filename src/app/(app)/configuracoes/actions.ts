@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireUser } from "@/lib/auth";
-import { sql } from "@/lib/db";
+import { requireAdmin, requireUser } from "@/lib/auth";
+import { sql, tx } from "@/lib/db";
 import { attempt, bool, num, optStr, str, type ActionResult } from "@/lib/form";
 
 export async function saveSettings(_prev: ActionResult | null, f: FormData): Promise<ActionResult> {
@@ -64,8 +64,41 @@ export async function addFixedCost(_prev: ActionResult | null, f: FormData): Pro
   });
 }
 
-export async function deleteFixedCost(id: string) {
+export async function updateFixedCost(id: string, _prev: ActionResult | null, f: FormData): Promise<ActionResult> {
+  await requireUser();
+  return attempt(async () => {
+    const name = str(f, "name");
+    if (!name) throw new Error("Informe o nome do custo.");
+    const amount = num(f, "monthly_amount", "Valor mensal", { min: 0 });
+    await sql("update fixed_costs set name = $2, monthly_amount = $3, is_example = false where id = $1", [id, name, amount]);
+    revalidatePath("/", "layout");
+    return "Salvo.";
+  });
+}
+
+export async function deleteFixedCost(id: string): Promise<ActionResult> {
   await requireUser();
   await sql("delete from fixed_costs where id = $1", [id]);
   revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Remove produtos, insumos e custos marcados como exemplo (o que estiver em uso por itens reais fica). */
+export async function clearExampleData(): Promise<ActionResult> {
+  try {
+    await requireAdmin();
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+  return attempt(async () => {
+    const msg = await tx(async (c) => {
+      const kits = await c.query("delete from products where is_example and is_kit and id not in (select kit_id from kit_items k join products p on p.id = k.product_id where not p.is_example)");
+      const prods = await c.query("delete from products where is_example and not is_kit and id not in (select product_id from kit_items)");
+      const sups = await c.query("delete from supplies where is_example and id not in (select supply_id from product_supplies)");
+      const costs = await c.query("delete from fixed_costs where is_example");
+      return `Removidos: ${(kits.rowCount ?? 0) + (prods.rowCount ?? 0)} produto(s)/kit(s), ${sups.rowCount ?? 0} insumo(s) e ${costs.rowCount ?? 0} custo(s) fixo(s) de exemplo.`;
+    });
+    revalidatePath("/", "layout");
+    return msg;
+  });
 }

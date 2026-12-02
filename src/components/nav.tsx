@@ -6,19 +6,41 @@ import { useState } from "react";
 import { formatDateTime } from "@/lib/format";
 import { cx } from "./ui";
 
-export const NAV_ITEMS = [
-  { href: "/", label: "Painel" },
-  { href: "/precos", label: "Precificação" },
-  { href: "/simulador", label: "Simulador" },
-  { href: "/pedidos", label: "Pedidos" },
-  { href: "/conciliacao", label: "Conciliação" },
-  { href: "/relatorios", label: "Relatórios" },
-  { href: "/produtos", label: "Produtos e kits" },
-  { href: "/insumos", label: "Insumos" },
-  { href: "/taxas", label: "Tabelas de taxas" },
-  { href: "/assistente", label: "Assistente IA" },
-  { href: "/integracoes", label: "Integrações" },
-  { href: "/configuracoes", label: "Configurações" },
+type Item = { href: string; label: string };
+
+const GROUPS: { title: string; items: Item[] }[] = [
+  {
+    title: "Dia a dia",
+    items: [
+      { href: "/", label: "Início" },
+      { href: "/pedidos", label: "Pedidos" },
+      { href: "/produtos", label: "Produtos e kits" },
+      { href: "/insumos", label: "Insumos" },
+    ],
+  },
+  {
+    title: "Preços",
+    items: [
+      { href: "/precos", label: "Preço de venda" },
+      { href: "/simulador", label: "Simular lucro" },
+      { href: "/taxas", label: "Taxas dos marketplaces" },
+    ],
+  },
+  {
+    title: "Resultados",
+    items: [
+      { href: "/conciliacao", label: "Taxas cobradas" },
+      { href: "/relatorios", label: "Lucro do mês" },
+      { href: "/assistente", label: "Assistente IA" },
+    ],
+  },
+  {
+    title: "Ajustes",
+    items: [
+      { href: "/configuracoes", label: "Configurações" },
+      { href: "/integracoes", label: "Conectar lojas" },
+    ],
+  },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -38,31 +60,42 @@ export function Nav({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const items = isAdmin ? [...NAV_ITEMS, { href: "/admin", label: "Admin" }] : NAV_ITEMS;
+  const groups = isAdmin
+    ? GROUPS.map((g) => (g.title === "Ajustes" ? { ...g, items: [...g.items, { href: "/admin", label: "Acessos (tokens)" }] } : g))
+    : GROUPS;
 
   const links = (
-    <ul className="space-y-0.5">
-      {items.map((item) => (
-        <li key={item.href}>
-          <Link
-            href={item.href}
-            onClick={() => setOpen(false)}
-            aria-current={isActive(pathname, item.href) ? "page" : undefined}
-            className={cx(
-              "block rounded-md px-3 py-2 text-sm",
-              isActive(pathname, item.href) ? "bg-ink font-medium text-white" : "text-stone-700 hover:bg-stone-200/60",
-            )}
-          >
-            {item.label}
-          </Link>
-        </li>
+    <div className="space-y-4">
+      {groups.map((g) => (
+        <div key={g.title}>
+          <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">{g.title}</p>
+          <ul className="space-y-0.5">
+            {g.items.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  aria-current={isActive(pathname, item.href) ? "page" : undefined}
+                  className={cx(
+                    "block rounded-md px-3 py-2 text-sm",
+                    isActive(pathname, item.href) ? "bg-ink font-medium text-white" : "text-stone-700 hover:bg-stone-200/60",
+                  )}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       ))}
-    </ul>
+    </div>
   );
 
   const footer = (
     <div className="mt-6 border-t border-line pt-4 text-xs text-muted">
-      <p className="truncate" title={name}>{name}</p>
+      <p className="truncate" title={name}>
+        {name}
+      </p>
       {expiresAt && <p>Acesso válido até {formatDateTime(expiresAt)}</p>}
       <form action={signOut}>
         <button className="mt-2 underline hover:text-ink">Sair</button>
@@ -90,7 +123,9 @@ export function Nav({
         </nav>
       )}
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-line p-4 lg:flex">
-        <div className="mb-6 px-3"><Brand /></div>
+        <div className="mb-6 px-3">
+          <Brand />
+        </div>
         <nav className="flex-1">{links}</nav>
         {footer}
       </aside>

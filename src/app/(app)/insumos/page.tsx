@@ -1,80 +1,76 @@
 import Link from "next/link";
-import { Badge, Card, Empty, LinkButton, PageHeader, Table } from "@/components/ui";
+import { DeleteButton } from "@/components/delete-button";
+import { Badge, Card, Empty, LinkButton, PageHeader } from "@/components/ui";
 import { loadSupplies } from "@/lib/data";
 import { formatBRL, formatNumber } from "@/lib/format";
 import type { SupplyKind } from "@/lib/types";
+import { deleteSupply } from "./actions";
 
 export const metadata = { title: "Insumos" };
 
-const KINDS: { kind: SupplyKind; label: string }[] = [
-  { kind: "producao", label: "Produção" },
-  { kind: "embalagem", label: "Embalagem" },
+const KINDS: { kind: SupplyKind; label: string; hint: string }[] = [
+  { kind: "producao", label: "Para fazer o produto", hint: "papel, tinta, laminação..." },
+  { kind: "embalagem", label: "Para embalar o envio", hint: "envelope, caixa, etiqueta, fita..." },
 ];
+
+function unitCost(v: number) {
+  return v < 0.1 ? `R$ ${formatNumber(v, 4)}` : formatBRL(v);
+}
 
 export default async function InsumosPage() {
   const supplies = await loadSupplies();
-  const low = supplies.filter((s) => s.min_stock > 0 && s.stock <= s.min_stock);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6">
       <PageHeader
         title="Insumos"
-        subtitle="Tudo o que é comprado para produzir e embalar."
+        subtitle="Tudo o que você compra para fazer e embalar os produtos. O custo de cada um entra no preço."
         actions={
           <LinkButton href="/insumos/novo" variant="primary">
-            Novo insumo
+            + Adicionar insumo
           </LinkButton>
         }
       />
-      {low.length > 0 && (
-        <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          <strong>Estoque baixo:</strong> {low.map((s) => s.name).join(", ")}.
-        </div>
-      )}
-      {supplies.length === 0 ? (
-        <Empty>Nenhum insumo cadastrado.</Empty>
-      ) : (
-        KINDS.map(({ kind, label }) => (
-          <Card key={kind} title={label}>
-            <Table>
-              <thead>
-                <tr>
-                  <th>Nome</th>
-                  <th>Última compra</th>
-                  <th>Custo por unidade</th>
-                  <th>Estoque</th>
-                  <th>Mínimo</th>
-                </tr>
-              </thead>
-              <tbody>
-                {supplies
-                  .filter((s) => s.kind === kind)
-                  .map((s) => (
-                    <tr key={s.id}>
-                      <td>
-                        <Link href={`/insumos/${s.id}`} className="font-medium hover:underline">
-                          {s.name}
-                        </Link>{" "}
-                        {s.is_example && <Badge tone="warn">exemplo</Badge>}
-                      </td>
-                      <td className="num">
-                        {formatBRL(s.price_paid)} / {formatNumber(s.qty_purchased, 4)} {s.unit}
-                      </td>
-                      <td className="num">
-                        {s.unit_cost < 0.1 ? `R$ ${formatNumber(s.unit_cost, 4)}` : formatBRL(s.unit_cost)} / {s.unit}
-                      </td>
-                      <td className="num">
-                        {formatNumber(s.stock, 2)}{" "}
-                        {s.min_stock > 0 && s.stock <= s.min_stock && <Badge tone="bad">baixo</Badge>}
-                      </td>
-                      <td className="num">{formatNumber(s.min_stock, 2)}</td>
-                    </tr>
-                  ))}
-              </tbody>
-            </Table>
+      {supplies.length === 0 && <Empty>Nenhum insumo ainda. Clique em “Adicionar insumo”.</Empty>}
+
+      {KINDS.map(({ kind, label, hint }) => {
+        const list = supplies.filter((s) => s.kind === kind);
+        if (list.length === 0) return null;
+        return (
+          <Card key={kind} title={`${label} — ${hint}`}>
+            <ul className="divide-y divide-line">
+              {list.map((s) => {
+                const low = s.min_stock > 0 && s.stock <= s.min_stock;
+                return (
+                  <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                    <div className="min-w-48 flex-1">
+                      <Link href={`/insumos/${s.id}`} className="font-medium hover:underline">
+                        {s.name}
+                      </Link>{" "}
+                      {s.is_example && <Badge tone="warn">valor de exemplo</Badge>} {low && <Badge tone="bad">estoque baixo</Badge>}
+                      <p className="text-xs text-muted">
+                        {formatBRL(s.price_paid)} por {formatNumber(s.qty_purchased, 4)} {s.unit} ={" "}
+                        <strong className="text-ink">
+                          {unitCost(s.unit_cost)} cada {s.unit}
+                        </strong>
+                      </p>
+                    </div>
+                    <p className="text-sm">
+                      Estoque: <span className="num">{formatNumber(s.stock, 2)}</span> {s.unit}
+                    </p>
+                    <div className="flex items-start gap-1">
+                      <LinkButton href={`/insumos/${s.id}`} className="min-h-8 px-3 text-xs">
+                        Editar
+                      </LinkButton>
+                      <DeleteButton small action={deleteSupply.bind(null, s.id)} confirmText={`Excluir o insumo "${s.name}"?`} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           </Card>
-        ))
-      )}
+        );
+      })}
     </div>
   );
 }

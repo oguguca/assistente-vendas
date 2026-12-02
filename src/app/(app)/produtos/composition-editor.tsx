@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Alert, Button, DecimalInput, Select } from "@/components/ui";
 import { formatBRL, parseDecimal } from "@/lib/format";
@@ -80,6 +81,14 @@ export function CompositionEditor({
       <div>
         <h3 className="text-sm font-semibold">{title}</h3>
         <p className="mb-2 text-xs text-muted">{hint}</p>
+        {options.length === 0 && (
+          <p className="mb-2 text-xs text-warn">
+            Nenhum insumo deste tipo cadastrado.{" "}
+            <Link href="/insumos/novo" className="underline">
+              Adicionar insumo
+            </Link>
+          </p>
+        )}
         <div className="space-y-2">
           {rows.map((r, i) =>
             r.role !== role ? null : (
@@ -98,6 +107,7 @@ export function CompositionEditor({
                 </Select>
                 <DecimalInput
                   aria-label="Quantidade por unidade"
+                  title={supplies.find((x) => x.id === r.supply_id)?.unit ?? ""}
                   value={r.qty}
                   onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, qty: e.target.value } : x)))}
                 />
@@ -122,8 +132,8 @@ export function CompositionEditor({
     <div className="space-y-6">
       {isKit && (
         <div>
-          <h3 className="text-sm font-semibold">Itens do kit</h3>
-          <p className="mb-2 text-xs text-muted">Produtos que vão no kit. O custo de produção de cada um entra na soma; a embalagem é só a do kit.</p>
+          <h3 className="text-sm font-semibold">Produtos dentro do kit</h3>
+          <p className="mb-2 text-xs text-muted">Ex.: 3 × Cartela A5. A embalagem usada é só a do kit (abaixo).</p>
           <div className="space-y-2">
             {kitRows.map((r, i) => (
               <div key={i} className="grid grid-cols-[1fr_110px_auto] items-center gap-2">
@@ -160,13 +170,13 @@ export function CompositionEditor({
       )}
       {section(
         "producao",
-        isKit ? "Insumos extras do kit" : "Ficha técnica (insumos por unidade)",
-        isKit ? "Opcional: algo a mais só do kit (ex.: cinta, etiqueta do kit)." : "Quantidade de cada insumo para fazer UMA unidade.",
+        isKit ? "Algo a mais só do kit (opcional)" : "Insumos para fazer 1 unidade",
+        isKit ? "Ex.: cinta ou etiqueta do kit." : "Quanto de cada insumo vai em UMA unidade. Ex.: 0,5 folha.",
       )}
-      {section("embalagem", "Embalagem de envio", "O que vai em cada pedido: envelope, papelão, etiqueta, fita...")}
+      {section("embalagem", "Embalagem de cada envio", "Envelope, papelão, etiqueta, fita...")}
       {msg && <Alert tone={msg.ok ? "ok" : "bad"}>{msg.text}</Alert>}
       <Button type="button" onClick={save} disabled={pending}>
-        {pending ? "Salvando..." : "Salvar ficha técnica"}
+        {pending ? "Salvando..." : "Salvar"}
       </Button>
     </div>
   );

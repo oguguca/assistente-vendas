@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
-import { Button, Card, DecimalInput, Field, PageHeader } from "@/components/ui";
+import { DeleteButton } from "@/components/delete-button";
+import { Card, DecimalInput, Field, LinkButton, PageHeader } from "@/components/ui";
 import { formatBRL, formatNumber } from "@/lib/format";
 import { one, sql } from "@/lib/db";
 import type { Supply } from "@/lib/types";
@@ -24,14 +25,18 @@ export default async function InsumoPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <PageHeader title={s.name} subtitle={`Custo atual: R$ ${formatNumber(s.unit_cost, 4)} por ${s.unit}`} />
+      <PageHeader
+        title={s.name}
+        subtitle={`Custo atual: R$ ${formatNumber(s.unit_cost, 4)} por ${s.unit}`}
+        actions={<LinkButton href="/insumos">← Voltar</LinkButton>}
+      />
       <Card>
         <ActionForm action={saveSupply.bind(null, id)}>
           <SupplyFields s={s} />
         </ActionForm>
       </Card>
 
-      <Card title="Registrar nova compra">
+      <Card title="Comprei de novo">
         <ActionForm action={registerPurchase.bind(null, id)} submitLabel="Registrar compra">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Valor pago (R$)">
@@ -42,7 +47,7 @@ export default async function InsumoPage({ params }: { params: Promise<{ id: str
             </Field>
           </div>
           <p className="mt-2 text-xs text-muted">
-            Atualiza o custo por unidade com o preço desta compra e soma a quantidade ao estoque.
+            Atualiza o custo com o preço desta compra e soma a quantidade ao estoque.
           </p>
         </ActionForm>
       </Card>
@@ -62,11 +67,7 @@ export default async function InsumoPage({ params }: { params: Promise<{ id: str
         )}
       </Card>
 
-      <form action={deleteSupply.bind(null, id)}>
-        <Button variant="danger" type="submit">
-          Excluir insumo
-        </Button>
-      </form>
+      <DeleteButton action={deleteSupply.bind(null, id)} confirmText={`Excluir o insumo "${s.name}"?`} label="Excluir insumo" redirectTo="/insumos" />
     </div>
   );
 }
