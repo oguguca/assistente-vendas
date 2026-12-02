@@ -84,9 +84,21 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
 
 /** Campo numérico no padrão brasileiro (aceita vírgula). */
 export function DecimalInput({ className, defaultValue, ...props }: Omit<ComponentProps<"input">, "defaultValue"> & { defaultValue?: number | string | null }) {
-  const value =
-    typeof defaultValue === "number" ? String(defaultValue).replace(".", ",") : (defaultValue ?? "");
-  return <input inputMode="decimal" autoComplete="off" className={cx(inputCls, "num", className)} defaultValue={value} {...props} />;
+  const initial =
+    defaultValue === undefined
+      ? undefined
+      : typeof defaultValue === "number"
+        ? String(defaultValue).replace(".", ",")
+        : (defaultValue ?? "");
+  return (
+    <input
+      inputMode="decimal"
+      autoComplete="off"
+      className={cx(inputCls, "num", className)}
+      {...(initial !== undefined ? { defaultValue: initial } : {})}
+      {...props}
+    />
+  );
 }
 
 export function Select({ className, ...props }: ComponentProps<"select">) {

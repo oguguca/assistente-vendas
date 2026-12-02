@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CostContext } from "./costs";
+import type { FeeTable, FeeTier } from "./fees/types";
 import type { FixedCost, KitItem, Product, ProductSupply, Settings, Supply } from "./types";
 
 function must<T>(res: { data: T | null; error: { message: string } | null }, what: string): T {
@@ -30,4 +31,12 @@ export async function loadCatalog(db: SupabaseClient): Promise<CostContext & { f
     loadFixedCosts(db),
   ]);
   return { settings, supplies, products, productSupplies, kitItems, fixedCosts };
+}
+
+export async function loadFeeTables(db: SupabaseClient): Promise<FeeTable[]> {
+  const rows = must<(Omit<FeeTable, "tiers"> & { tiers: FeeTier[] })[]>(
+    await db.from("fee_tables").select("*, tiers:fee_tiers(*)").order("marketplace").order("variant").order("version", { ascending: false }),
+    "tabelas de taxas",
+  );
+  return rows.map((r) => ({ ...r, tiers: [...r.tiers].sort((a, b) => a.price_min - b.price_min) }));
 }
