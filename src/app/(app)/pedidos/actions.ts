@@ -8,6 +8,7 @@ import { attempt, num, optStr, str, type ActionResult } from "@/lib/form";
 import { autoMap, findHeaderRow, IMPORT_FIELDS, rowsToOrders, type Mapping } from "@/lib/orders/import";
 import { readSpreadsheet } from "@/lib/orders/parse-file";
 import type { NormalizedOrder, OrderStatus } from "@/lib/orders/types";
+import { afterOrdersChanged } from "@/lib/orders/after";
 import { upsertOrders } from "@/lib/orders/upsert";
 import type { Marketplace } from "@/lib/types";
 
@@ -95,12 +96,6 @@ export async function confirmImport(form: FormData): Promise<ImportSummary> {
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Erro na importação." };
   }
-}
-
-/** Gancho executado depois que pedidos são gravados (a conciliação é ligada aqui). */
-async function afterOrdersChanged(orderIds: string[]): Promise<number> {
-  void orderIds;
-  return 0;
 }
 
 export async function createManualOrder(_prev: ActionResult | null, f: FormData): Promise<ActionResult> {
