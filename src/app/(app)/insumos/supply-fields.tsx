@@ -1,3 +1,4 @@
+import { PhotoInput } from "@/components/photo-input";
 import { DecimalInput, Field, Input, Select, Textarea } from "@/components/ui";
 import type { Supply } from "@/lib/types";
 
@@ -52,6 +53,8 @@ export function SupplyFields({ s }: { s?: Supply }) {
           <Input name="purchase_url" type="text" inputMode="url" autoComplete="off" defaultValue={s?.purchase_url ?? ""} placeholder="https://shopee.com.br/..." />
         </Field>
       </fieldset>
+
+      <PhotoInput current={s?.photo_url} />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Quanto tenho em estoque">

@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { dbMessage, sql } from "@/lib/db";
+import { dbMessage, one, sql } from "@/lib/db";
 import { attempt, bool, num, optStr, str, type ActionResult } from "@/lib/form";
+import { readPhoto, saveSupplyPhoto } from "@/lib/photos";
 
 function readSupply(f: FormData) {
   const name = str(f, "name");
@@ -40,6 +41,8 @@ export async function saveSupply(id: string | null, _prev: ActionResult | null, 
   await requireUser();
   const res = await attempt(async () => {
     const v = readSupply(f);
+    const photo = await readPhoto(f);
+    let supplyId = id;
     if (id) {
       await sql(
         `update supplies set name=$2, kind=$3, unit=$4, price_paid=$5, qty_purchased=$6, stock=$7, min_stock=$8,
@@ -47,12 +50,14 @@ export async function saveSupply(id: string | null, _prev: ActionResult | null, 
         [id, ...v],
       );
     } else {
-      await sql(
+      const row = await one<{ id: string }>(
         `insert into supplies (name, kind, unit, price_paid, qty_purchased, stock, min_stock, is_example, notes, purchase_url)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
         v,
       );
+      supplyId = row!.id;
     }
+    if (photo && supplyId) await saveSupplyPhoto(supplyId, photo);
     revalidatePath("/", "layout");
     return "Insumo salvo.";
   });

@@ -1,7 +1,7 @@
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { DeleteButton } from "@/components/delete-button";
+import { PhotoInput } from "@/components/photo-input";
 import { Alert, Button, Card, DecimalInput, Field, LinkButton, PageHeader } from "@/components/ui";
 import { computeCost } from "@/lib/costs";
 import { loadCatalog } from "@/lib/data";
@@ -111,19 +111,9 @@ export default async function ProdutoPage({
       )}
 
       <Card title={p.is_kit ? "3. Foto" : "4. Foto"}>
-        <div className="flex flex-wrap items-start gap-4">
-          <div className="relative h-32 w-32 overflow-hidden rounded-md bg-stone-100">
-            {p.photo_url ? (
-              <Image src={p.photo_url} alt={p.name} fill sizes="128px" unoptimized className="object-cover" />
-            ) : (
-              <span className="flex h-full items-center justify-center text-xs text-muted">sem foto</span>
-            )}
-          </div>
-          <ActionForm action={uploadPhoto.bind(null, id)} submitLabel={p.photo_url ? "Trocar foto" : "Enviar foto"}>
-            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required className="text-sm" />
-            <p className="mt-1 text-xs text-muted">JPG, PNG ou WEBP até 3 MB.</p>
-          </ActionForm>
-        </div>
+        <ActionForm action={uploadPhoto.bind(null, id)} submitLabel={p.photo_url ? "Trocar foto" : "Salvar foto"}>
+          <PhotoInput current={p.photo_url} label="Foto do produto" />
+        </ActionForm>
       </Card>
 
       <DeleteButton

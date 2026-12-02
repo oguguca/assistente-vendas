@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { DeleteButton } from "@/components/delete-button";
 import { Badge, Card, Empty, LinkButton, PageHeader } from "@/components/ui";
@@ -46,6 +47,13 @@ export default async function InsumosPage() {
                 const priceAge = daysBetween(priceDay, today);
                 return (
                   <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-md bg-stone-100">
+                      {s.photo_url ? (
+                        <Image src={s.photo_url} alt="" fill sizes="48px" unoptimized className="object-cover" />
+                      ) : (
+                        <span className="flex h-full items-center justify-center text-[10px] text-muted">sem foto</span>
+                      )}
+                    </div>
                     <div className="min-w-48 flex-1">
                       <Link href={`/insumos/${s.id}`} className="font-medium hover:underline">
                         {s.name}

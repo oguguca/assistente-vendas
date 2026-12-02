@@ -55,6 +55,7 @@ export interface Supply {
   notes: string | null;
   purchase_url: string | null;
   price_updated_at: string;
+  photo_url: string | null;
 }
 
 export type MlListingType = "gold_special" | "gold_pro";
