@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Nav } from "@/components/nav";
+import { isSupabaseConfigured, SetupNotice } from "@/components/setup-notice";
 import { createClient } from "@/lib/supabase/server";
 
 async function signOut() {
@@ -10,6 +11,7 @@ async function signOut() {
 }
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  if (!isSupabaseConfigured()) return <SetupNotice />;
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const email = (data?.claims?.email as string | undefined) ?? "";

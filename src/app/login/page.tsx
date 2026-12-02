@@ -1,8 +1,10 @@
+import { isSupabaseConfigured, SetupNotice } from "@/components/setup-notice";
 import { LoginForm } from "./login-form";
 
 export const metadata = { title: "Entrar — Assistente de Vendas" };
 
 export default function LoginPage() {
+  if (!isSupabaseConfigured()) return <SetupNotice />;
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-sm">

@@ -1,0 +1,104 @@
+import Image from "next/image";
+import { notFound } from "next/navigation";
+import { ActionForm } from "@/components/action-form";
+import { Alert, Button, Card, LinkButton, PageHeader } from "@/components/ui";
+import { computeCost } from "@/lib/costs";
+import { loadCatalog } from "@/lib/data";
+import { formatBRL } from "@/lib/format";
+import { createClient } from "@/lib/supabase/server";
+import { deleteProduct, updateProduct, uploadPhoto } from "../actions";
+import { CompositionEditor } from "../composition-editor";
+import { ProductFields } from "../product-fields";
+
+export const metadata = { title: "Produto" };
+
+export default async function ProdutoPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const db = await createClient();
+  const catalog = await loadCatalog(db);
+  const p = catalog.products.find((x) => x.id === id);
+  if (!p) notFound();
+  const cost = computeCost(id, catalog);
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <PageHeader
+        title={p.name}
+        subtitle={`${p.is_kit ? "Kit" : "Produto"} · SKU ${p.sku} · custo unitário ${formatBRL(cost.total)}`}
+        actions={<LinkButton href={`/precos/${id}`} variant="primary">Ver preços</LinkButton>}
+      />
+      {!p.original_art && (
+        <Alert tone="bad" title="Atenção com direitos de imagem">
+          Produtos com marcas, logos, personagens, artistas, bandas ou times sem licença são removidos pelos marketplaces e podem
+          suspender a loja.
+        </Alert>
+      )}
+
+      <Card title="Ficha técnica" className="scroll-mt-4">
+        <div id="composicao" />
+        <CompositionEditor
+          productId={id}
+          isKit={p.is_kit}
+          supplies={catalog.supplies.map((s) => ({ id: s.id, name: s.name, unit: s.unit, unit_cost: s.unit_cost, kind: s.kind }))}
+          products={catalog.products
+            .filter((x) => !x.is_kit && x.id !== id)
+            .map((x) => ({ id: x.id, name: x.name, productionCost: computeCost(x.id, catalog).production }))}
+          initialSupplies={catalog.productSupplies
+            .filter((r) => r.product_id === id)
+            .map((r) => ({ supply_id: r.supply_id, role: r.role, qty: r.qty }))}
+          initialKitItems={catalog.kitItems.filter((k) => k.kit_id === id).map((k) => ({ product_id: k.product_id, qty: k.qty }))}
+        />
+        <dl className="mt-4 grid grid-cols-2 gap-2 border-t border-line pt-3 text-sm sm:grid-cols-5">
+          <div>
+            <dt className="text-muted">Insumos</dt>
+            <dd className="num">{formatBRL(cost.supplies)}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">Mão de obra</dt>
+            <dd className="num">{formatBRL(cost.labor)}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">Perda</dt>
+            <dd className="num">{formatBRL(cost.loss)}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">Embalagem</dt>
+            <dd className="num">{formatBRL(cost.packaging)}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">Total</dt>
+            <dd className="num font-semibold">{formatBRL(cost.total)}</dd>
+          </div>
+        </dl>
+      </Card>
+
+      <Card title="Foto">
+        <div className="flex flex-wrap items-start gap-4">
+          <div className="relative h-32 w-32 overflow-hidden rounded-md bg-stone-100">
+            {p.photo_url ? (
+              <Image src={p.photo_url} alt={p.name} fill sizes="128px" className="object-cover" />
+            ) : (
+              <span className="flex h-full items-center justify-center text-xs text-muted">sem foto</span>
+            )}
+          </div>
+          <ActionForm action={uploadPhoto.bind(null, id)} submitLabel="Enviar foto">
+            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required className="text-sm" />
+            <p className="mt-1 text-xs text-muted">JPG, PNG ou WEBP até 5 MB.</p>
+          </ActionForm>
+        </div>
+      </Card>
+
+      <Card title="Dados do produto">
+        <ActionForm action={updateProduct.bind(null, id)}>
+          <ProductFields p={p} isKit={p.is_kit} />
+        </ActionForm>
+      </Card>
+
+      <form action={deleteProduct.bind(null, id)}>
+        <Button variant="danger" type="submit">
+          Excluir {p.is_kit ? "kit" : "produto"}
+        </Button>
+      </form>
+    </div>
+  );
+}
