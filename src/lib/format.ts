@@ -38,8 +38,11 @@ export function parseDecimal(input: string | number | null | undefined): number 
   if (s === "") return null;
   const negative = s.startsWith("-");
   if (negative) s = s.slice(1);
-  if (s.includes(",")) {
-    s = s.replace(/\./g, "").replace(",", ".");
+  if (s.includes(",") && s.includes(".")) {
+    // O último separador é o decimal: "1.234,56" (BR) ou "1,234.56" (EUA).
+    s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+  } else if (s.includes(",")) {
+    s = s.replace(",", ".");
   } else if (/^\d{1,3}(\.\d{3})+$/.test(s)) {
     s = s.replace(/\./g, "");
   }

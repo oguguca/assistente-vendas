@@ -1,11 +1,12 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
-import { Alert, Button, Card, LinkButton, PageHeader } from "@/components/ui";
+import { Alert, Button, Card, DecimalInput, Field, LinkButton, PageHeader } from "@/components/ui";
 import { computeCost } from "@/lib/costs";
 import { loadCatalog } from "@/lib/data";
 import { formatBRL } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
+import { produceStock } from "../../pedidos/actions";
 import { deleteProduct, updateProduct, uploadPhoto } from "../actions";
 import { CompositionEditor } from "../composition-editor";
 import { ProductFields } from "../product-fields";
@@ -71,6 +72,16 @@ export default async function ProdutoPage({ params }: { params: Promise<{ id: st
           </div>
         </dl>
       </Card>
+
+      {!p.is_kit && (
+        <Card title={`Estoque pronto: ${p.stock} unidade(s)`}>
+          <ActionForm action={produceStock.bind(null, id)} submitLabel="Registrar produção">
+            <Field label="Quantidade produzida" hint="Baixa os insumos da ficha técnica e soma ao estoque do produto.">
+              <DecimalInput name="qty" defaultValue={1} required className="max-w-40" />
+            </Field>
+          </ActionForm>
+        </Card>
+      )}
 
       <Card title="Foto">
         <div className="flex flex-wrap items-start gap-4">

@@ -1,0 +1,148 @@
+import Link from "next/link";
+import { Badge, Button, Card, Empty, Field, Input, LinkButton, PageHeader, Select, Table } from "@/components/ui";
+import { formatBRL, formatDateTime, todayISO } from "@/lib/format";
+import { ORDER_STATUS, STATUS_LABEL, type Order, type OrderStatus } from "@/lib/orders/types";
+import { createClient } from "@/lib/supabase/server";
+import { MARKETPLACE_LABEL, MARKETPLACES, type Marketplace } from "@/lib/types";
+import { StatusSelect } from "./status-select";
+
+export const metadata = { title: "Pedidos" };
+
+type Row = Order & { order_items: { qty: number; title: string | null; sku: string | null; product_id: string | null }[] };
+
+export default async function PedidosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string; marketplace?: string; mes?: string; divergentes?: string }>;
+}) {
+  const sp = await searchParams;
+  const db = await createClient();
+  const month = /^\d{4}-\d{2}$/.test(sp.mes ?? "") ? sp.mes! : todayISO().slice(0, 7);
+  const [y, m] = month.split("-").map(Number);
+  const start = new Date(Date.UTC(y, m - 1, 1, 3)).toISOString();
+  const end = new Date(Date.UTC(y, m, 1, 3)).toISOString();
+
+  let q = db
+    .from("orders")
+    .select("*, order_items(qty, title, sku, product_id)")
+    .gte("order_date", start)
+    .lt("order_date", end)
+    .order("order_date", { ascending: false })
+    .limit(500);
+  if (sp.status && ORDER_STATUS.some((s) => s.value === sp.status)) q = q.eq("status", sp.status);
+  if (sp.marketplace && MARKETPLACES.includes(sp.marketplace as Marketplace)) q = q.eq("marketplace", sp.marketplace);
+  if (sp.divergentes === "1") q = q.eq("fee_flagged", true);
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  const orders = (data ?? []) as Row[];
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <PageHeader
+        title="Pedidos"
+        subtitle="A produzir → produzido → enviado → entregue. A baixa de estoque é feita ao mudar o status."
+        actions={
+          <>
+            <LinkButton href="/pedidos/novo">Lançar pedido</LinkButton>
+            <LinkButton href="/pedidos/importar" variant="primary">
+              Importar planilha
+            </LinkButton>
+          </>
+        }
+      />
+      <Card>
+        <form method="get" className="grid gap-3 sm:grid-cols-5">
+          <Field label="Mês">
+            <Input type="month" name="mes" defaultValue={month} />
+          </Field>
+          <Field label="Status">
+            <Select name="status" defaultValue={sp.status ?? ""}>
+              <option value="">Todos</option>
+              {ORDER_STATUS.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Marketplace">
+            <Select name="marketplace" defaultValue={sp.marketplace ?? ""}>
+              <option value="">Todos</option>
+              {MARKETPLACES.map((mk) => (
+                <option key={mk} value={mk}>
+                  {MARKETPLACE_LABEL[mk]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <label className="flex items-end gap-2 pb-2 text-sm">
+            <input type="checkbox" name="divergentes" value="1" defaultChecked={sp.divergentes === "1"} className="h-4 w-4" />
+            Só taxa divergente
+          </label>
+          <div className="flex items-end">
+            <Button type="submit" variant="secondary">
+              Filtrar
+            </Button>
+          </div>
+        </form>
+      </Card>
+
+      {orders.length === 0 ? (
+        <Empty>Nenhum pedido neste filtro. Importe a planilha do marketplace ou conecte as integrações.</Empty>
+      ) : (
+        <Card>
+          <Table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Pedido</th>
+                <th>Itens</th>
+                <th>Total</th>
+                <th>Taxa real</th>
+                <th>Lucro</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {orders.map((o) => (
+                <tr key={o.id} className={o.fee_flagged && !o.fee_reviewed ? "bg-red-50" : undefined}>
+                  <td className="whitespace-nowrap text-xs">{formatDateTime(o.order_date)}</td>
+                  <td>
+                    <Link href={`/pedidos/${o.id}`} className="font-medium hover:underline">
+                      {o.external_id}
+                    </Link>
+                    <span className="block text-xs text-muted">{MARKETPLACE_LABEL[o.marketplace]}</span>
+                  </td>
+                  <td className="max-w-64 text-xs">
+                    {o.order_items.map((it, i) => (
+                      <span key={i} className="block truncate">
+                        {it.qty}× {it.title ?? it.sku}
+                        {!it.product_id && <Badge tone="warn">sem vínculo</Badge>}
+                      </span>
+                    ))}
+                  </td>
+                  <td className="num">{formatBRL(o.items_total)}</td>
+                  <td className="num">
+                    {o.fee_actual === null ? <span className="text-muted">—</span> : formatBRL(o.fee_actual)}
+                    {o.fee_flagged && (
+                      <span className="block">
+                        <Badge tone="bad">{o.fee_diff !== null && o.fee_diff > 0 ? "+" : ""}{formatBRL(o.fee_diff)}</Badge>
+                      </span>
+                    )}
+                  </td>
+                  <td className={`num ${(o.profit_actual ?? o.profit_expected ?? 0) < 0 ? "text-bad" : ""}`}>
+                    {formatBRL(o.profit_actual ?? o.profit_expected)}
+                  </td>
+                  <td>
+                    <StatusSelect orderId={o.id} status={o.status as OrderStatus} />
+                    <span className="sr-only">{STATUS_LABEL[o.status as OrderStatus]}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </Card>
+      )}
+    </div>
+  );
+}

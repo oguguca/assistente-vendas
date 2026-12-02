@@ -60,6 +60,9 @@ describe("formato brasileiro", () => {
     expect(parseDecimal("R$ 4,50")).toBe(4.5);
     expect(parseDecimal("1.234")).toBe(1234);
     expect(parseDecimal("12.5")).toBe(12.5);
+    expect(parseDecimal("1,234.56")).toBe(1234.56);
+    expect(parseDecimal("-4,50")).toBe(-4.5);
+    expect(parseDecimal("1,2,3")).toBeNull();
     expect(parseDecimal("abc")).toBeNull();
     expect(parseDecimal("")).toBeNull();
   });
