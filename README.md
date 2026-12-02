@@ -206,6 +206,14 @@ Como o assistente se comporta:
 6. Cadastre os endereços de retorno (seção 6) em cada app de marketplace e conecte as integrações.
 7. **Sincronização automática:** o `vercel.json` agenda `/api/cron/sync` uma vez por dia. A Vercel envia o `CRON_SECRET` sozinha. No plano gratuito (Hobby) o limite é 1 execução por dia; use **Sincronizar pedidos agora** em Integrações quando quiser antes disso.
 
+## 8.1 App no computador e no iPhone
+
+- **Windows (app em C#):** `npm run app:desktop` gera `desktop/dist/Vendas.exe` (precisa do .NET 10 e do WebView2, que já vem no Windows 11).
+  - O app abre o sistema em janela própria, sem navegador.
+  - Se o sistema não estiver rodando neste computador, ele liga o servidor sozinho (usa `npm run start` se já houver `npm run build`, senão `npm run dev`) e desliga ao fechar.
+  - Configuração em `%AppData%\AssistenteVendas\config.json` (campo `Url`). Para usar o sistema publicado, troque para o endereço da Vercel pelo botão **Mudar endereço** da tela de erro, ou edite o arquivo.
+- **iPhone:** abra o endereço publicado no **Safari** → Compartilhar → **Adicionar à Tela de Início**. O sistema abre em tela cheia, com ícone próprio.
+
 ## 9. Rotina recomendada
 
 - **A cada 30 dias:** em *Tabelas de taxas*, abra os links oficiais.
@@ -236,3 +244,4 @@ Como o assistente se comporta:
 | `npm test` | Testes automáticos. |
 | `npm run test:db` | Teste de integração da conciliação no banco configurado (cria e apaga pedidos `TESTE-*`). |
 | `npm run lint` / `npm run typecheck` | Verificações de código. |
+| `npm run app:desktop` | Gera o app de computador `desktop/dist/Vendas.exe` (C#). |

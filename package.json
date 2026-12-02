@@ -12,7 +12,8 @@
     "db:migrate": "node scripts/migrate.mjs",
     "db:check": "node scripts/check-db.mjs",
     "criar-usuario": "node scripts/create-user.mjs",
-    "test:db": "node scripts/test-db.mjs"
+    "test:db": "node scripts/test-db.mjs",
+    "app:desktop": "dotnet publish desktop/Vendas -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o desktop/dist"
   },
   "dependencies": {
     "exceljs": "^4.4.0",

@@ -1,0 +1,34 @@
+﻿<Window x:Class="Vendas.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="Vendas"
+        Width="1280" Height="820" MinWidth="380" MinHeight="500"
+        WindowStartupLocation="CenterScreen"
+        Background="#FAF8F5">
+    <Grid>
+        <wv2:WebView2 x:Name="Web" Visibility="Hidden" />
+
+        <!-- Tela de carregamento / erro -->
+        <Grid x:Name="Overlay" Background="#FAF8F5">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="460">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,18">
+                    <Ellipse Width="16" Height="16" Fill="#0891B2" Margin="3" />
+                    <Ellipse Width="16" Height="16" Fill="#C026D3" Margin="3" />
+                    <Ellipse Width="16" Height="16" Fill="#CA8A04" Margin="3" />
+                </StackPanel>
+                <TextBlock Text="Assistente de Vendas" FontSize="24" FontWeight="SemiBold"
+                           Foreground="#1C1917" HorizontalAlignment="Center" />
+                <TextBlock x:Name="Status" Text="Abrindo..." FontSize="14" Foreground="#78716C"
+                           TextWrapping="Wrap" TextAlignment="Center" Margin="0,10,0,0" />
+                <ProgressBar x:Name="Progress" IsIndeterminate="True" Height="4" Margin="0,18,0,0" Foreground="#1C1917" />
+                <StackPanel x:Name="Actions" Orientation="Horizontal" HorizontalAlignment="Center"
+                            Margin="0,18,0,0" Visibility="Collapsed">
+                    <Button Content="Tentar de novo" Padding="14,6" Margin="4" Click="Retry_Click" />
+                    <Button Content="Mudar endereço" Padding="14,6" Margin="4" Click="ChangeUrl_Click" />
+                    <Button Content="Ver registro" Padding="14,6" Margin="4" Click="OpenLog_Click" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

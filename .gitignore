@@ -54,3 +54,8 @@ GEMINI.md
 
 # materiais da marca (não versionar)
 /marca/
+
+# app de computador (C#): arquivos gerados
+desktop/**/bin/
+desktop/**/obj/
+desktop/dist/
