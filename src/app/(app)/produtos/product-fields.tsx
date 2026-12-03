@@ -29,7 +29,7 @@ export interface VariationText {
 
 export function ProductFields({ p, isKit, variations }: { p?: Product; isKit: boolean; variations?: VariationText }) {
   const markets = p?.marketplaces ?? MARKET_OPTIONS.map((m) => m.v);
-  const hasVariations = Boolean(variations?.quantities || variations?.sizes);
+  const hasVariations = Boolean(variations?.quantities || variations?.sizes || p?.cost_basis === "folha");
   return (
     <div className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-[1fr_220px]">
@@ -69,7 +69,7 @@ export function ProductFields({ p, isKit, variations }: { p?: Product; isKit: bo
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label={isKit ? "Minutos para montar o kit" : "Minutos para fazer 1 unidade"}
-          hint={isKit ? undefined : "Se a ficha técnica for por folha (variações abaixo), são os minutos de 1 folha."}
+          hint={isKit ? undefined : "Se a ficha técnica for por folha (veja abaixo), são os minutos de 1 folha."}
         >
           <DecimalInput name="production_minutes" defaultValue={p?.production_minutes ?? 0} />
         </Field>
@@ -106,7 +106,7 @@ export function ProductFields({ p, isKit, variations }: { p?: Product; isKit: bo
 
       {!isKit && (
         <details className="rounded-xl p-3 text-sm ring-1 ring-line" open={hasVariations}>
-          <summary className="cursor-pointer font-medium">Variações (quantidade e tamanho)</summary>
+          <summary className="cursor-pointer font-medium">Variações e ficha técnica (por unidade ou por folha)</summary>
           <div className="mt-4 space-y-4">
             <p className="text-[13px] text-muted">
               Cada combinação vira uma variação do anúncio, com custo e preço próprios. Deixe em branco se o produto não tem variações.
@@ -119,7 +119,14 @@ export function ProductFields({ p, isKit, variations }: { p?: Product; isKit: bo
                 <Input name="var_sizes" defaultValue={variations?.sizes ?? ""} placeholder="3x3, 4x4, 5x5, 6x6, 7x7" />
               </Field>
             </div>
-            <Field label="A ficha técnica (insumos e minutos) é de">
+            <Field
+              label="A ficha técnica (insumos e minutos) é de"
+              hint={
+                p
+                  ? "Ao trocar e salvar, revise os insumos no passo 2."
+                  : "Dá para trocar depois, quando quiser, na página do produto (Produtos e kits, toque no produto)."
+              }
+            >
               <Select name="cost_basis" defaultValue={p?.cost_basis ?? "unidade"}>
                 <option value="unidade">1 unidade (o custo multiplica pela quantidade)</option>
                 <option value="folha">1 folha (o sistema calcula quantos adesivos cabem e quantas folhas cada variação gasta)</option>
